@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {Chess} from 'chess.js';
+import {outcome,claimable,undoCount} from '../server/game.js';
+test('initial move tree has 8902 legal positions at depth 3',()=>{const c=new Chess();function perft(d){if(!d)return 1;let n=0;for(const m of c.moves()){c.move(m);n+=perft(d-1);c.undo();}return n;}assert.equal(perft(3),8902);});
+test('castling moves rook; cannot castle through attacked square',()=>{const c=new Chess('r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1');c.move('O-O');assert.equal(c.get('f1').type,'r');assert.equal(c.get('g1').type,'k');const a=new Chess('r3kr1r/8/8/8/8/8/8/R3K2R w KQ - 0 1');assert.ok(!a.moves().includes('O-O'));});
+test('en passant immediate only and cannot expose own king',()=>{const c=new Chess();for(const m of ['e4','a6','e5','d5'])c.move(m);assert.equal(c.move('exd6').flags,'e');assert.equal(c.get('d5'),undefined);const p=new Chess('k3r3/8/8/3pP3/8/8/8/4K3 w - d6 0 1');assert.ok(!p.moves().some(m=>m.startsWith('exd6')));});
+test('all four promotions and underpromotion',()=>{const c=new Chess('7k/P7/8/8/8/8/8/7K w - - 0 1');assert.equal(c.moves({square:'a7',verbose:true}).filter(m=>m.promotion).length,4);c.move({from:'a7',to:'a8',promotion:'n'});assert.equal(c.get('a8').type,'n');});
+test('check allows only king-saving moves, pinned pieces cannot expose king',()=>{const c=new Chess('k3r3/8/8/8/8/8/P7/4K3 w - - 0 1');assert.ok(c.isCheck());assert.throws(()=>c.move('a3'));const p=new Chess('k3r3/8/8/8/8/8/4R3/4K3 w - - 0 1');assert.throws(()=>p.move('Rd2'));});
+test('checkmate, stalemate, insufficient material',()=>{const c=new Chess();for(const m of ['f3','e5','g4','Qh4#'])c.move(m);assert.equal(outcome(c).winner,'b');assert.match(outcome(new Chess('7k/5K2/6Q1/8/8/8/8/8 b - - 0 1')).text,/无子可动/);assert.match(outcome(new Chess('7k/8/8/8/8/8/8/K7 w - - 0 1')).text,/子力不足/);});
+test('threefold claim versus automatic fivefold; undo returns requester move',()=>{const c=new Chess();const cycle=['Nf3','Nf6','Ng1','Ng8'];for(let i=0;i<2;i++)for(const m of cycle)c.move(m);assert.ok(claimable(c));assert.equal(outcome(c),null);assert.equal(undoCount(c,'w'),2);assert.equal(undoCount(c,'b'),1);for(let i=0;i<2;i++)for(const m of cycle)c.move(m);assert.match(outcome(c).text,/五次/);});
+test('50 move claim and 75 move automatic draw',()=>{assert.ok(claimable(new Chess('7k/8/8/8/8/8/R7/K7 w - - 100 51')));assert.match(outcome(new Chess('7k/8/8/8/8/8/R7/K7 w - - 150 76')).text,/七十五/);});
