@@ -28,7 +28,7 @@ jobs:
         env:
           # .env.production contains the current default tunnel URL.
           # Optional repository variable overrides it when set.
-          VITE_SERVER_URL: ${{ vars.VITE_SERVER_URL || 'https://judy-compensation-society-majority.trycloudflare.com' }}
+          VITE_SERVER_URL: ${{ vars.VITE_SERVER_URL || 'https://inspector-kay-draft-reservation.trycloudflare.com' }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
