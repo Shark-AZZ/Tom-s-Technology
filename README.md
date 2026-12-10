@@ -45,3 +45,5 @@ powershell -File .\deploy\windows\setup.ps1 -Destination E:\ChessServer
 预填火山引擎 Ark Base URL `https://ark.cn-beijing.volces.com/api/v3`、模型 `doubao-seed-2-1-lite-260915`。API Key 留空。前端选择“AI 对战”后你执白，AI 执黑。真实 API 连接需由用户填写有效 Key 后测试。
 
 原生面板源码与复现方式见 desktop/README.md。棋子 PNG 来源是本项目原创矢量，`npm run assets` 可重新生成。
+
+AI 难度下拉框提供简单、正常、困难，可在对局中随时更换，不重置棋局或计时。基础 AI 正常档按初学者风格设定，基础 AI 带随机思考时间；外接 API 通过难度指令控制，实际棋力依模型而异。将死弹窗可点“查看棋盘”收起，支持终局复盘，再点“查看结果”返回。

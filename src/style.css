@@ -28,3 +28,5 @@ dialog:not([open]){display:none}dialog[open]{display:block;z-index:100}
 .taken>.player-hint{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}.captured-list{display:flex;max-width:45%;overflow:hidden;flex-shrink:0}
 
 .ai-fields{text-align:left}.ai-fields>label:not(.checkbox){display:block;margin:12px 0 6px}.ai-fields input:not([type=checkbox]){width:100%;font-size:16px}.ai-fields p{font-size:12px;line-height:1.6}
+
+.ai-level-label{display:flex;align-items:center;gap:8px;color:#a6c8bf;font-size:13px}.ai-level-label select{font:inherit;font-size:16px;color:#cbe8dd;background:#203c42;border:1px solid #49676c;border-radius:7px;padding:6px}
