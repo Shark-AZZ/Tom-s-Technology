@@ -8,3 +8,5 @@ desktop-release/
 desktop-tools/
 
 *.exe
+
+public/engine/

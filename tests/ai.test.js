@@ -8,7 +8,7 @@ import {tmpdir} from 'node:os';
 import {basicAi,chooseAi,saveAiSettings,publicAiSettings,aiSettings} from '../server/ai.js';
 test('missing key uses basic AI even with API toggle enabled; test API explains missing key',async()=>{
  const config={enabled:true,baseUrl:'https://invalid.example',model:'example',apiKey:''};
- const response=await chooseAi(new Chess().fen(),config);assert.equal(response.source,'本地 AI');
+ const response=await chooseAi(new Chess().fen(),config);assert.match(response.source,/本地 AI/);
  assert.doesNotThrow(()=>new Chess().move(response.move));
  await assert.rejects(()=>chooseAi(new Chess().fen(),config,true),/请先填写 API Key/);
 });

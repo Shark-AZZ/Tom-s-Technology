@@ -30,3 +30,5 @@ dialog:not([open]){display:none}dialog[open]{display:block;z-index:100}
 .ai-fields{text-align:left}.ai-fields>label:not(.checkbox){display:block;margin:12px 0 6px}.ai-fields input:not([type=checkbox]){width:100%;font-size:16px}.ai-fields p{font-size:12px;line-height:1.6}
 
 .ai-tools{display:flex;width:100%;min-width:0;gap:10px;align-items:center}.ai-level-buttons{display:flex;flex:1;min-width:0;background:#152c32;border:1px solid #3d5c62;border-radius:9px;padding:3px;gap:3px}.play-modes .ai-level-buttons button{flex:1;min-width:0;background:transparent;padding:7px 8px;color:#a4bcb8}.play-modes .ai-level-buttons button[aria-pressed=true]{background:#94dfbc;color:#173e30;box-shadow:0 1px 5px #071d1a44}
+
+.ai-tools{flex-wrap:wrap}.ai-style{width:100%;font-size:11px;color:#8fb6aa;padding-left:2px}
