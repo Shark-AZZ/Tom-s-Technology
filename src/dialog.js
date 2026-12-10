@@ -17,7 +17,8 @@ export function renderModal(title,body,buttons){
  dlg.querySelector('.dialog-title').innerHTML=title;
  const content=dlg.querySelector('.dialog-body');if(content.dataset.markup!==body){content.innerHTML=body;content.dataset.markup=body;}
  const actions=dlg.querySelector('.dialog-actions');while(actions.children.length>buttons.length)actions.lastElementChild.remove();
- buttons.forEach((button,index)=>{let el=actions.children[index];if(!el){el=document.createElement('button');el.type='button';actions.append(el);}el.dataset.modal=index;el.className=index===buttons.length-1?'primary':'secondary';el.innerHTML=button.text;el.disabled=!!button.disabled;el.onclick=()=>{closeDialog();button.fn?.();};});
+ actions.classList.toggle('promotion-actions',buttons.length===4&&buttons.every(button=>button.className==='promotion-choice'));
+ buttons.forEach((button,index)=>{let el=actions.children[index];if(!el){el=document.createElement('button');el.type='button';actions.append(el);}el.dataset.modal=index;el.className=button.className||(index===buttons.length-1?'primary':'secondary');el.innerHTML=button.text;el.disabled=!!button.disabled;el.onclick=()=>{closeDialog();button.fn?.();};});
  dlg.oncancel=null;
  if(!dlg.hasAttribute('open')){lockScroll();try{if(typeof dlg.showModal==='function')dlg.showModal();else{dlg.setAttribute('open','');dlg.setAttribute('role','dialog');dlg.setAttribute('aria-modal','true');}}catch(e){unlockScroll();throw e;}dlg.querySelector('.dialog-title').setAttribute('tabindex','-1');dlg.querySelector('.dialog-title').focus({preventScroll:true});}
 }
