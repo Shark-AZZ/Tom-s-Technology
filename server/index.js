@@ -12,6 +12,7 @@ import {initClock,advanceClock,syncClock,recordTime,rewindClock} from './clock.j
 import {makeMessage} from './messages.js';
 import {hintState,requestHints,grantHints,lockHints,canUseHint,spendHint} from './hints.js';
 import {analyzeNode} from './stockfish-node.js';
+import {moveFromUci} from './ai-profiles.js';
 import {explainHint} from './commentary.js';
 import {aiSettings,chooseAi} from './ai.js';
 const root=path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -52,7 +53,7 @@ export function createApp({dataDir=process.env.DATA_DIR||path.join(root,'data'),
    if(!/^[a-f0-9]{16,80}$/.test(id))return ack({ok:false,message:'提示请求格式无效'});
    const key=game+':'+id;r.hintReceipts??=[];const cached=r.hintReceipts.find(x=>x.key===key&&x.color===p.color);if(cached)return ack(cached.reply);if(hintBusy.has(p.color))return ack({ok:false,message:'正在分析，请稍候'});
    try{if(!r.started||r.pending||r.result||r.chess.turn()!==p.color||r.players.some(q=>!q.sid))throw Error('请在自己的回合请求提示');if(input.expectedFen!==fen)throw Error('局面已变化，请重新请求提示');canUseHint(r,p.color);hintBusy.add(p.color);
-    const analysis=await analyzeNode(fen,'hard');if(!socket.connected||p.sid!==socket.id||!joined||joined.r!==r||r.createdAt!==game||r.chess.fen()!==fen||r.result)throw Error('局面已变化，本次不扣次数');const text=explainHint(fen,analysis);spendHint(r,p.color);const reply={ok:true,text,fen};r.hintReceipts.push({key,color:p.color,reply});r.hintReceipts=r.hintReceipts.slice(-30);publish(r);ack(reply);
+    const analysis=await analyzeNode(fen,'hard');if(!socket.connected||p.sid!==socket.id||!joined||joined.r!==r||r.createdAt!==game||r.chess.fen()!==fen||r.result)throw Error('局面已变化，本次不扣次数');const text=explainHint(fen,analysis);spendHint(r,p.color);const reply={ok:true,text,fen,move:moveFromUci(analysis.best)};r.hintReceipts.push({key,color:p.color,reply});r.hintReceipts=r.hintReceipts.slice(-30);publish(r);ack(reply);
    }catch(e){ack({ok:false,message:e.message});}finally{hintBusy.delete(p.color);}
   });
   socket.on('chat',(input={},ack)=>{if(!joined)return;if(!joined.r.players.some(p=>p!==joined.p&&p.sid)){if(typeof ack==='function')ack({ok:false,message:'对方不在线，消息未发送'});return;}try{const {r,p}=joined;r.messages??=[];const message=makeMessage(input,p.color,r.messages);if(!r.messages.some(m=>m.id===message.id&&m.from===p.color))r.messages.push(message);r.messages=r.messages.slice(-60);save();io.to(r.code).emit('chat',message);if(typeof ack==='function')ack({ok:true,message});}catch(e){if(typeof ack==='function')ack({ok:false,message:e.message});}});

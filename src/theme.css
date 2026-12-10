@@ -1,0 +1,59 @@
+/* One theme covers the document, including dialogs outside #app. */
+:root[data-theme="light"]{color-scheme:light;color:#233941;background:#f6f8fa;--muted:#60757e;--mint:#197758;--line:#d5e0e5;--hint-arrow:#197d60;--white-arrow:#2678ae;--black-arrow:#a96522}
+:root[data-theme="light"] body{background:radial-gradient(ellipse at 10% 0%,#d8eee888,transparent 55%)}
+:root[data-theme="light"] .brand-mark{background:#e1f3e9;border-color:#aacdbb}
+:root[data-theme="light"] .icon-btn{background:#e6edef}
+:root[data-theme="light"] .panel{background:#fff;box-shadow:0 5px 22px #344a5508}
+:root[data-theme="light"] .game-heading{background:#edf4f3;border-color:#d2e1df}
+:root[data-theme="light"] .status{color:#3d625a;background:#edf4f3}
+:root[data-theme="light"] .game-heading .status{background:transparent}
+:root[data-theme="light"] .status.danger{color:#a63d46;background:#fae4e5}
+:root[data-theme="light"] .game-heading:has(.danger){background:#fae4e5;border-color:#ebc0c5}
+:root[data-theme="light"] .mode-chip{background:#fff;color:#49666d;border-color:#ccdce0}
+:root[data-theme="light"] .mode-chip b{color:#216e50}
+:root[data-theme="light"] .avatar,:root[data-theme="light"] .avatar.w{background:#e2ebef;border-color:#bacdd5}
+:root[data-theme="light"] .player em{background:#def2e6}
+:root[data-theme="light"] .badge.active{background:#def2e6;border-color:#b0d1bf}
+:root[data-theme="light"] .player-clock{color:#2c5149}
+:root[data-theme="light"] .taken>span,:root[data-theme="light"] .overline{color:#607b84}
+:root[data-theme="light"] .game-controls{background:#edf2f5}
+:root[data-theme="light"] .game-controls span{color:#526e79}
+:root[data-theme="light"] .game-controls button:hover:not(:disabled){background:#dde9e9}
+:root[data-theme="light"] .dropdown{background:#fff;border-color:#c5d5dd;box-shadow:0 10px 40px #233b4526}
+:root[data-theme="light"] .red-text{color:#b2414c}
+:root[data-theme="light"] .back-live{background:#def2e6}
+:root[data-theme="light"] .mini-tag{color:#607c85;border-color:#c6d7dd}
+:root[data-theme="light"] .field-label,:root[data-theme="light"] .checkbox{color:#4e6973}
+:root[data-theme="light"] input:not([type=checkbox]),:root[data-theme="light"] #chat-input{background:#f7fafb;color:#233941;border-color:#c1d1d9}
+:root[data-theme="light"] input::placeholder{color:#78909b}
+:root[data-theme="light"] .primary{color:#fff}
+:root[data-theme="light"] .primary:hover:not(:disabled){background:#238361}
+:root[data-theme="light"] .secondary{background:#e7eff2;border-color:#bfced6}
+:root[data-theme="light"] .room-note,:root[data-theme="light"] .server-settings,:root[data-theme="light"] .text-btn{color:#617c85}
+:root[data-theme="light"] .move-head,:root[data-theme="light"] .move-row>span,:root[data-theme="light"] .empty-record{color:#67808a}
+:root[data-theme="light"] .move-row button{color:#334f5a}
+:root[data-theme="light"] .move-row button.current{background:#d9efe2;color:#176242}
+:root[data-theme="light"] .move-time{color:#65817e}
+:root[data-theme="light"] .move-list{scrollbar-color:#b4c9d0 transparent}
+:root[data-theme="light"] footer,:root[data-theme="light"] footer span{color:#718993}
+:root[data-theme="light"] dialog{background:#fff;color:#233941;border-color:#bfced6;box-shadow:0 30px 100px #344a5533}
+:root[data-theme="light"] dialog::backdrop{background:#a2b4bd66}
+:root[data-theme="light"] dialog p,:root[data-theme="light"] .dialog-body{color:#556f79}
+:root[data-theme="light"] .chat-message small{color:#667e89}
+:root[data-theme="light"] .chat-message span{background:#e5eef3;color:#304c58}
+:root[data-theme="light"] .chat-message.mine span{background:#dcf1e4;color:#285642}
+:root[data-theme="light"] .emoji-row button{background:#eaf0f4}
+:root[data-theme="light"] .retry-message{color:#996425}
+:root[data-theme="light"] .play-modes button{background:#e6f0eb;color:#336852}
+:root[data-theme="light"] .ai-level-buttons{background:#f1f6f4;border-color:#c3d7ce}
+:root[data-theme="light"] .play-modes .ai-level-buttons button{background:transparent;color:#526e64}
+:root[data-theme="light"] .play-modes .ai-level-buttons button[aria-pressed=true]{background:#c0e7d1;color:#1f583e}
+:root[data-theme="light"] .ai-style,:root[data-theme="light"] .battle-instructions{color:#527769}
+:root[data-theme="light"] .promotion-actions .promotion-choice{background:#e9f1f5;color:#304e5c;border-color:#bdced8}
+:root[data-theme="light"] .promotion-choice:hover,:root[data-theme="light"] .promotion-choice:focus-visible{background:#d5ebe5;border-color:#197758}
+:root[data-theme="light"] .promotion-choice:active{background:#b8decb;color:#214c38}
+:root[data-theme="light"] .hint-bulb{background:#e3f4e8;color:#286e4b;border-color:#b8d6c4}
+:root[data-theme="light"] .battle-analysis{background:#eef5f2}
+:root[data-theme="light"] .battle-analysis small{color:#466d60}
+:root[data-theme="light"] .has-hint .taken>.player-hint{color:#216f4e}
+:root[data-theme="light"] .battle-start{box-shadow:0 8px 28px #34544933}
