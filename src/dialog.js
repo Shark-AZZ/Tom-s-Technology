@@ -3,6 +3,11 @@
 let savedScroll=null,restoreUntil=0;
 function restoreScroll(){if(Date.now()<restoreUntil&&savedScroll&&!document.querySelector('#dialog')?.hasAttribute('open'))window.scrollTo(savedScroll.x,savedScroll.y);}
 window.visualViewport?.addEventListener('resize',restoreScroll);
+// Keyboard closing may restore the saved position; a new user gesture takes priority.
+function stopRestoring(){if(!document.querySelector('#dialog')?.hasAttribute('open'))restoreUntil=0;}
+document.addEventListener('pointerdown',stopRestoring,{capture:true,passive:true});
+document.addEventListener('touchmove',stopRestoring,{capture:true,passive:true});
+document.addEventListener('wheel',stopRestoring,{capture:true,passive:true});
 function lockScroll(){if(document.body.classList.contains('dialog-locked'))return;savedScroll={x:window.scrollX,y:window.scrollY};document.body.style.top=`-${savedScroll.y}px`;document.body.classList.add('dialog-locked');}
 export function closeDialog(){
  const dlg=document.querySelector('#dialog');if(!dlg?.hasAttribute('open'))return;

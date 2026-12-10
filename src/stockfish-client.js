@@ -1,3 +1,4 @@
+import {explainMove} from '../server/commentary.js';
 import {analyzeUci} from '../server/stockfish-uci.js';
 import {pickCandidate,moveFromUci} from '../server/ai-profiles.js';
 let active=null;
@@ -10,4 +11,4 @@ export async function analyzeBrowser(fen,level){
   return {send:s=>worker.postMessage(s),close:()=>worker.terminate()};
  },fen,level,{signal:controller.signal});}finally{if(active===controller)active=null;}
 }
-export async function builtinMove(fen,level){const analysis=await analyzeBrowser(fen,level);return {move:moveFromUci(pickCandidate(analysis.rows,level).uci),source:'内置 Stockfish'};}
+export async function builtinMove(fen,level){const analysis=await analyzeBrowser(fen,level);const row=pickCandidate(analysis.rows,level),move=moveFromUci(row.uci);return {move,source:'内置 Stockfish',commentary:explainMove(fen,move,row)};}
