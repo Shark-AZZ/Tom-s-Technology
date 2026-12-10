@@ -58,7 +58,7 @@ test('battle reveals the chosen piece before moving, cancels pickup on pause, an
  const study=createStudy({game:()=>game,data:()=>({result:null}),mode:()=> 'local',cursor:()=>null,esc:s=>s,epoch:()=>0,pauseClock:noop,resumeClock:noop,persist:noop,render:noop,play:m=>game.move(m)});
  const compute=async()=>{study.tick();t.mock.timers.tick(200);await flush();t.mock.timers.tick(1300);await flush();};
  try{
-  study.setBattle(true);study.toggle();await compute();assert.equal(study.pickedSquare(game.fen()),'e2');assert.equal(game.history().length,0);assert.ok(commands.includes('go movetime 6000'));assert.ok(commands.includes('setoption name MultiPV value 1'));
+  study.setBattle(true);study.toggle();await compute();assert.equal(study.pickedSquare(game.fen()),'e2');assert.equal(game.history().length,0);assert.ok(commands.includes('go movetime 2200'));assert.ok(commands.includes('setoption name MultiPV value 1'));
   assert.deepEqual(game.moves({square:study.pickedSquare(game.fen()),verbose:true}).map(m=>m.to).sort(),['e3','e4']);
   study.pause();assert.equal(study.pickedSquare(game.fen()),null);t.mock.timers.tick(700);await flush();assert.equal(game.history().length,0);
   study.toggle();await compute();assert.equal(study.pickedSquare(game.fen()),'e2');t.mock.timers.tick(700);await flush();assert.equal(game.history().length,1);assert.equal(study.pickedSquare(game.fen()),null);

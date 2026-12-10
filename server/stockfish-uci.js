@@ -4,7 +4,7 @@ export function analyzeUci(makeTransport,fen,level='normal',{signal}={}){
  const legal=new Set(new Chess(fen).moves({verbose:true}).map(uciMove));if(!legal.size)return Promise.reject(Error('当前没有合法走法'));
  return new Promise((resolve,reject)=>{
   let transport,done=false,searching=false;const iterations=new Map(),p=profileFor(level),pvCount=Math.min(p.pv,legal.size);
-  const finish=(error,value)=>{if(done)return;done=true;clearTimeout(timer);signal?.removeEventListener('abort',abort);transport?.close();error?reject(error):resolve(value);};
+  const finish=(error,value)=>{if(done)return;done=true;clearTimeout(timer);signal?.removeEventListener('abort',abort);transport?.close(error);error?reject(error):resolve(value);};
   const abort=()=>{const e=Error('已取消旧 AI 计算');e.name='AbortError';finish(e);};
   const timer=setTimeout(()=>finish(Error('棋力引擎加载或计算超时，请刷新重试')),Math.max(15000,p.time+12000));
   if(signal?.aborted){abort();return;}signal?.addEventListener('abort',abort,{once:true});

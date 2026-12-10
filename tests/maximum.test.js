@@ -10,7 +10,7 @@ import {chooseAi} from '../server/ai-engine.js';
 test('maximum analysis removes depth and strength caps and concentrates on one principal variation',async()=>{
  const commands=[];
  const result=await analyzeUci(line=>({close(){},send(command){commands.push(command);queueMicrotask(()=>{if(command==='uci')line('uciok');else if(command==='isready')line('readyok');else if(command.startsWith('go '))line('info depth 28 score cp 25 pv e2e4 e7e5\nbestmove e2e4');});}}),new Chess().fen(),strongestLevel);
- for(const command of ['setoption name Skill Level value 20','setoption name UCI_LimitStrength value false','setoption name MultiPV value 1','setoption name Hash value 64','go movetime 6000'])assert.ok(commands.includes(command),command);
+ for(const command of ['setoption name Skill Level value 20','setoption name UCI_LimitStrength value false','setoption name MultiPV value 1','setoption name Hash value 64','go movetime 2200'])assert.ok(commands.includes(command),command);
  assert.equal(result.best,'e2e4');assert.ok(!commands.some(c=>c.startsWith('go depth ')));
  const best=pickCandidate([{uci:'e2e4',cp:30},{uci:'d2d4',cp:10}],strongestLevel,()=>{throw Error('Maximum must not randomize moves');});assert.equal(best.uci,'e2e4');
 });

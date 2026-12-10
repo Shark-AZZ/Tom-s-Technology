@@ -11,6 +11,7 @@ import {outcome,claimable,undoCount} from './game.js';
 import {initClock,advanceClock,syncClock,recordTime,rewindClock} from './clock.js';
 import {makeMessage} from './messages.js';
 import {playerName} from './players.js';
+import {swapPlayers} from './swap.js';
 import {hintState,requestHints,grantHints,rejectHints,lockHints,canUseHint,spendHint} from './hints.js';
 import {analyzeNode} from './stockfish-node.js';
 import {moveFromUci,strongestLevel} from './ai-profiles.js';
@@ -64,8 +65,18 @@ export function createApp({dataDir=process.env.DATA_DIR||path.join(root,'data'),
   socket.on('sync',()=>{if(joined)publish(joined.r);});
   socket.on('ready',(v={},ack)=>{const respond=reply=>{if(typeof ack==='function')ack(reply);};if(!joined)return respond({ok:false,message:'请先进入房间'});const {r,p}=joined;if(r.started)return respond({ok:true,state:snapshot(r)});if(v.ready&&(r.players.length!==2||r.players.some(p=>!p.sid)))return respond({ok:false,message:'等待对方在线后准备',state:snapshot(r)});p.help=v.help!==false;p.ready=!!v.ready;if(r.players.length===2&&r.players.every(p=>p.ready&&p.sid))r.started=true;publish(r);respond({ok:true,state:snapshot(r)});});
   socket.on('move',(m={},ack)=>{const reject=message=>{fail(message);if(typeof ack==='function')ack({ok:false,message,state:joined?snapshot(joined.r):null});};if(!active(true)){if(typeof ack==='function')ack({ok:false,message:'当前不能落子',state:joined?snapshot(joined.r):null});return;}const {r,p}=joined;if(r.pending)return reject('请先处理当前申请');if(r.chess.turn()!==p.color)return reject('请等待对方落子');if(m.expectedFen&&m.expectedFen!==r.chess.fen())return reject('局面已更新，请重新落子');try{advanceClock(r);r.chess.move({from:m.from,to:m.to,promotion:m.promotion});recordTime(r);lockHints(r,p.color);r.result=outcome(r.chess);publish(r);if(typeof ack==='function')ack({ok:true,state:snapshot(r)});}catch{reject(r.chess.isCheck()?'当前被将军，必须先解将':'这一步不符合国际象棋规则');}});
-  socket.on('request',(kind)=>{if(!active())return;const {r,p}=joined;if(r.pending)return fail('已有申请等待处理');if(!['undo','draw','assist'].includes(kind))return;if(kind==='assist'&&r.assist===false)return fail('辅助提示已关闭');if(kind==='undo'&&!undoCount(r.chess,p.color))return fail('你还没有可以撤回的落子');r.pending={id:randomBytes(8).toString('hex'),kind,from:p.color,count:kind==='undo'?undoCount(r.chess,p.color):0};publish(r);});
-  socket.on('respond',(v={})=>{if(!active())return;const {r,p}=joined;const q=r.pending;if(!q||q.from===p.color||q.id!==v.id)return;if(v.accept){if(q.kind==='assist'){r.assist=false;r.players.forEach(p=>p.help=false);}else if(q.kind==='draw')r.result={text:'和棋 · 双方同意',winner:null};else {for(let i=0;i<q.count;i++)r.chess.undo();rewindClock(r);}}r.pending=null;publish(r);const requester=r.players.find(q=>q.color!==p.color);if(requester?.sid)io.to(requester.sid).emit('notice',v.accept?(q.kind==='undo'?'对方已同意悔棋':q.kind==='assist'?'对方已同意关闭辅助提示':'对方已同意求和'):'对方拒绝了申请');socket.emit('notice',v.accept?(q.kind==='undo'?'已同意对方悔棋':q.kind==='assist'?'已同意关闭双方辅助提示':'已同意对方求和'):'已拒绝对方申请');});
+  socket.on('request',(kind)=>{
+   if(!joined||!['undo','draw','assist','swap'].includes(kind))return;const {r,p}=joined;
+   if(kind==='swap'){if(r.result||r.players.length!==2||r.players.some(p=>!p.sid))return fail('请等待双方在线后申请换色');}else if(!active())return;
+   if(r.pending)return fail('已有申请等待处理');if(kind==='assist'&&r.assist===false)return fail('辅助提示已关闭');if(kind==='undo'&&!undoCount(r.chess,p.color))return fail('你还没有可以撤回的落子');
+   r.pending={id:randomBytes(8).toString('hex'),kind,from:p.color,count:kind==='undo'?undoCount(r.chess,p.color):0};publish(r);
+  });
+  socket.on('respond',(v={})=>{
+   if(!joined)return;const {r,p}=joined,q=r.pending;if(!q||q.from===p.color||q.id!==v.id)return;
+   if(q.kind==='swap'){if(r.players.some(p=>!p.sid))return fail('请等待双方在线后换色');}else if(!active())return;
+   if(v.accept){if(q.kind==='swap'){swapPlayers(r);for(const player of r.players)if(player.sid)io.to(player.sid).emit('identity',{color:player.color});}else if(q.kind==='assist'){r.assist=false;r.players.forEach(p=>p.help=false);}else if(q.kind==='draw')r.result={text:'和棋 · 双方同意',winner:null};else{for(let i=0;i<q.count;i++)r.chess.undo();rewindClock(r);}}
+   r.pending=null;publish(r);const requester=r.players.find(other=>other!==p),label=q.kind==='undo'?'悔棋':q.kind==='swap'?'换色':q.kind==='assist'?'关闭辅助提示':'求和';if(requester?.sid)io.to(requester.sid).emit('notice',v.accept?'对方已同意'+label:'对方拒绝了申请');socket.emit('notice',v.accept?'已同意对方'+label:'已拒绝对方申请');
+  });
   socket.on('cancelRequest',()=>{if(!joined)return;const {r,p}=joined;if(r.pending?.from===p.color){r.pending=null;publish(r);}});
   socket.on('claim',()=>{if(!active())return;const {r,p}=joined;if(r.pending)return fail('请先处理申请');if(p.color!==r.chess.turn()||!claimable(r.chess))return fail('当前不满足三次重复或五十回合申和条件');r.result={text:'和棋 · 规则申和',winner:null};publish(r);});
   socket.on('resign',()=>{if(!active())return;const {r,p}=joined;r.result=concessionResult(p.color);r.pending=null;publish(r);});
