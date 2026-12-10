@@ -32,18 +32,19 @@ test('battle arrows default off and remain independent from legal-move assists, 
   assert.equal(overlay(2),'');assert.equal(study.pickedSquare(game.fen()),null);
   study.toggleArrows();assert.equal((overlay(2).match(/class="move-arrow"/g)||[]).length,2);assert.ok(!overlay(2).includes('stroke-dasharray'));
   study.toggleAssist();assert.equal((overlay(2).match(/class="move-arrow"/g)||[]).length,2);assert.ok(!overlay(2).includes('move-guide'));
-  saved.study=study.serialize();const restored=make();assert.equal(restored.arrowHints,true);assert.equal(restored.assist,false);
+  assert.equal(study.level,'maximum');assert.equal((study.levelControls().match(/data-action="battle-level"/g)||[]).length,4);study.setLevel('normal');assert.equal(study.level,'normal');assert.equal(game.history().length,2);
+  saved.study=study.serialize();const restored=make();assert.equal(restored.arrowHints,true);assert.equal(restored.assist,false);assert.equal(restored.level,'normal');
   assert.equal((restored.overlay({},true,1).match(/class="move-arrow"/g)||[]).length,1);assert.equal(restored.overlay({},false,0),'');
   study.toggleArrows();assert.equal(overlay(2),'');study.toggleAssist();assert.equal(overlay(2),'');assert.equal(study.assist,true);
  }finally{if(oldStorage)Object.defineProperty(globalThis,'localStorage',oldStorage);else delete globalThis.localStorage;}
 });
 
 test('battle reveals the chosen piece before moving, cancels pickup on pause, and alternates sides',async t=>{
- const game=new Chess(),noop=()=>{},globals=['localStorage','document','Worker'],previous=globals.map(k=>Object.getOwnPropertyDescriptor(globalThis,k));
+ const commands=[],game=new Chess(),noop=()=>{},globals=['localStorage','document','Worker'],previous=globals.map(k=>Object.getOwnPropertyDescriptor(globalThis,k));
  const set=(key,value)=>Object.defineProperty(globalThis,key,{configurable:true,value});
  set('localStorage',{getItem:()=>null});set('document',{baseURI:'http://localhost/'});
  set('Worker',class {
-  postMessage(command){let reply;if(command==='uci')reply='uciok';else if(command==='isready')reply='readyok';else if(command.startsWith('position fen '))this.turn=command.split(' ')[3];else if(command.startsWith('go '))reply='bestmove '+(this.turn==='w'?'e2e4':'e7e5');if(reply)queueMicrotask(()=>this.onmessage?.({data:reply}));}
+  postMessage(command){commands.push(command);let reply;if(command==='uci')reply='uciok';else if(command==='isready')reply='readyok';else if(command.startsWith('position fen '))this.turn=command.split(' ')[3];else if(command.startsWith('go '))reply='bestmove '+(this.turn==='w'?'e2e4':'e7e5');if(reply)queueMicrotask(()=>this.onmessage?.({data:reply}));}
   terminate(){}
  });
  t.mock.timers.enable({apis:['setTimeout','Date']});
@@ -51,7 +52,7 @@ test('battle reveals the chosen piece before moving, cancels pickup on pause, an
  const study=createStudy({game:()=>game,data:()=>({result:null}),mode:()=> 'local',cursor:()=>null,esc:s=>s,epoch:()=>0,pauseClock:noop,resumeClock:noop,persist:noop,render:noop,play:m=>game.move(m)});
  const compute=async()=>{study.tick();t.mock.timers.tick(200);await flush();t.mock.timers.tick(1300);await flush();};
  try{
-  study.setBattle(true);study.toggle();await compute();assert.equal(study.pickedSquare(game.fen()),'e2');assert.equal(game.history().length,0);
+  study.setBattle(true);study.toggle();await compute();assert.equal(study.pickedSquare(game.fen()),'e2');assert.equal(game.history().length,0);assert.ok(commands.includes('go movetime 6000'));assert.ok(commands.includes('setoption name MultiPV value 1'));
   assert.deepEqual(game.moves({square:study.pickedSquare(game.fen()),verbose:true}).map(m=>m.to).sort(),['e3','e4']);
   study.pause();assert.equal(study.pickedSquare(game.fen()),null);t.mock.timers.tick(700);await flush();assert.equal(game.history().length,0);
   study.toggle();await compute();assert.equal(study.pickedSquare(game.fen()),'e2');t.mock.timers.tick(700);await flush();assert.equal(game.history().length,1);assert.equal(study.pickedSquare(game.fen()),null);

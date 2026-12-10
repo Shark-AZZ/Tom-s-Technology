@@ -1,6 +1,6 @@
 import {explainMove} from '../server/commentary.js';
 import {analyzeUci} from '../server/stockfish-uci.js';
-import {pickCandidate,moveFromUci} from '../server/ai-profiles.js';
+import {pickCandidate,moveFromUci,strongestLevel} from '../server/ai-profiles.js';
 let active=null;
 export function cancelBuiltinAi(){active?.abort();active=null;}
 export async function analyzeBrowser(fen,level){
@@ -11,4 +11,4 @@ export async function analyzeBrowser(fen,level){
   return {send:s=>worker.postMessage(s),close:()=>worker.terminate()};
  },fen,level,{signal:controller.signal});}finally{if(active===controller)active=null;}
 }
-export async function builtinMove(fen,level){const analysis=await analyzeBrowser(fen,level);const row=pickCandidate(analysis.rows,level),move=moveFromUci(row.uci);return {move,source:'内置 Stockfish',commentary:explainMove(fen,move,row)};}
+export async function builtinMove(fen,level){const analysis=await analyzeBrowser(fen,level);const row=level===strongestLevel?analysis.rows.find(r=>r.uci===analysis.best):pickCandidate(analysis.rows,level),move=moveFromUci(level===strongestLevel?analysis.best:row.uci);return {move,source:'内置 Stockfish',commentary:explainMove(fen,move,row)};}
