@@ -70,7 +70,7 @@ public sealed class NightChessPanel : Form {
   }catch(Exception e){feedback.Text="启动失败："+e.Message;}
  }
  async Task RefreshStatus(){if(refreshing||closing)return;refreshing=true;try{
-   var d=await Request("/api/status",null);serviceStatus.Text=Flag(d,"healthy")?"棋局服务 · 正在运行":"棋局服务 · 已停止";serviceStatus.ForeColor=Flag(d,"healthy")?mint:muted;tunnelStatus.Text=Flag(d,"tunnelRunning")?"内置通道 · 正在运行":"内置通道 · 未启动";tunnelStatus.ForeColor=Flag(d,"tunnelRunning")?mint:muted;
+   var d=await Request("/api/status",null);serviceStatus.Text=Flag(d,"healthy")?"棋局服务 · 正在运行":"棋局服务 · 已停止";serviceStatus.ForeColor=Flag(d,"healthy")?mint:muted;tunnelStatus.Text="内置通道 · "+Value(d,"tunnelStatusText");tunnelStatus.ForeColor=Flag(d,"tunnelConnected")?mint:muted;
    localLink.Text=Value(d,"localUrl");githubLink.Text=Value(d,"pagesUrl");publicLink.Text=Value(d,"publicUrl");localState.Text=Flag(d,"healthy")?"可访问":"已停止";githubState.Text=Flag(d,"githubAvailable")?"可访问":"检查超时";connections.Text="当前客户端连接 "+Value(d,"connections")+" 个 · 在线棋手 "+Value(d,"onlinePlayers")+" 人 · 已保存房间 "+Value(d,"roomCount")+" 个";
    if(!settingsDirty){var mode=Value(d,"publicMode");modes.SelectedIndex=mode=="external"?1:mode=="lan"?2:0;externalLink.Text=Value(d,"externalUrl");settingsDirty=false;}
    if(!aiDirty&&d.ContainsKey("ai")){var ai=(Dictionary<string,object>)d["ai"];aiEnabled.Checked=Flag(ai,"enabled");aiUrl.Text=Value(ai,"baseUrl");aiModel.Text=Value(ai,"model");}

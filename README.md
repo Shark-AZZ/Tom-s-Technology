@@ -75,3 +75,5 @@ AI 比拼双方信息右侧显示三行简析：“我方”“对方可能”�
 外置 AI 比拼依据四档思维模式要求模型下棋，满级要求全力下棋，仍由模型独立选择合法走法；默认火山 Ark Seed 2.1 系列在满级启用深度思考、最高推理强度请求与更高输出预算，在正常 / 困难比拼时分别请求中 / 高思考强度，其他兼容接口保留通用参数。比拼 API 最多等待 90 秒，暂停会取消本页等待中的请求；AI 对战的简单 / 正常 / 困难参数保持原档位，新增满级参数。
 
 参数依据：[Stockfish 官方最佳设置](https://official-stockfish.github.io/docs/stockfish-wiki/Stockfish-FAQ.html#optimal-settings)、[Ark 深度思考参数](https://docs.volcengine.com/docs/ark/deep-thinking?lang=zh)。
+
+内置公网通道仅在 cloudflared 注册连接成功后显示当前链接；断开、停止或重新申请时清空旧地址。429 限流按 60 / 120 / 300 秒退避重试，最多自动重试三次，重复点击启动不会绕过等待。面板显示连接状态和剩余读秒；供应商持续限流时不会伪报连接成功。
