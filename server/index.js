@@ -6,6 +6,7 @@ import {randomBytes} from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {concessionResult} from './result.js';
 import {outcome,claimable,undoCount} from './game.js';
 import {initClock,advanceClock,syncClock,recordTime,rewindClock} from './clock.js';
 import {makeMessage} from './messages.js';
@@ -47,8 +48,8 @@ export function createApp({dataDir=process.env.DATA_DIR||path.join(root,'data'),
   socket.on('respond',(v={})=>{if(!active())return;const {r,p}=joined;const q=r.pending;if(!q||q.from===p.color||q.id!==v.id)return;if(v.accept){if(q.kind==='draw')r.result={text:'和棋 · 双方同意',winner:null};else {for(let i=0;i<q.count;i++)r.chess.undo();rewindClock(r);}}r.pending=null;publish(r);io.to(r.code).emit('notice',v.accept?'对方已同意申请':'对方拒绝了申请');});
   socket.on('cancelRequest',()=>{if(!joined)return;const {r,p}=joined;if(r.pending?.from===p.color){r.pending=null;publish(r);}});
   socket.on('claim',()=>{if(!active())return;const {r,p}=joined;if(r.pending)return fail('请先处理申请');if(p.color!==r.chess.turn()||!claimable(r.chess))return fail('当前不满足三次重复或五十回合申和条件');r.result={text:'和棋 · 规则申和',winner:null};publish(r);});
-  socket.on('resign',()=>{if(!active())return;const {r,p}=joined;r.result={text:`${p.color==='w'?'黑':'白'}方获胜 · 对方认输`,winner:p.color==='w'?'b':'w'};r.pending=null;publish(r);});
-  socket.on('leave',()=>{if(!joined)return;const {r,p}=joined;if(r.started&&!r.result){r.result={text:`${p.color==='w'?'黑':'白'}方获胜 · 对方离开`,winner:p.color==='w'?'b':'w'};r.pending=null;}socket.leave(r.code);p.sid=null;if(!r.started)r.players=r.players.filter(x=>x!==p);joined=null;if(!r.players.length)rooms.delete(r.code);publish(r);socket.emit('left');});
+  socket.on('resign',()=>{if(!active())return;const {r,p}=joined;r.result=concessionResult(p.color);r.pending=null;publish(r);});
+  socket.on('leave',()=>{if(!joined)return;const {r,p}=joined;if(r.started&&!r.result){r.result=concessionResult(p.color,'leave');r.pending=null;}socket.leave(r.code);p.sid=null;if(!r.started)r.players=r.players.filter(x=>x!==p);joined=null;if(!r.players.length)rooms.delete(r.code);publish(r);socket.emit('left');});
   socket.on('disconnect',()=>{aiController?.abort();if(!joined)return;const {r,p}=joined;p.sid=null;if(!r.started)p.ready=false;publish(r);});
  });
  const cleanup=setInterval(()=>{for(const r of rooms.values())trackVacancy(r);},roomRetentionMs);cleanup.unref();

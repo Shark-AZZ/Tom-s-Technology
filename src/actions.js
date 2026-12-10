@@ -1,3 +1,4 @@
+import {concessionResult} from '../server/result.js';
 import {Chess} from 'chess.js';
 import {undoCount} from '../server/game.js';
 export function previewAction(state,color,event,payload) {
@@ -13,7 +14,7 @@ export function previewAction(state,color,event,payload) {
    if(next.clock){next.clock.moveTimes=next.clock.moveTimes.slice(0,next.history.length);next.clock.totals={w:0,b:0};next.history.forEach((m,i)=>next.clock.totals[m.color]+=next.clock.moveTimes[i]||0);next.clock.turnMs=0;}
   }next.pending=null;
  }
- if(event==='resign')next.result={text:`${color==='w'?'黑':'白'}方获胜 · 对方认输`,winner:color==='w'?'b':'w'};
+ if(event==='resign')next.result=concessionResult(color);
  if(event==='claim'){if(!next.claimable||next.turn!==color)throw Error('当前不满足规则申和条件');next.result={text:'和棋 · 规则申和',winner:null};}
  if(event==='rematch')me.rematch=true;
  if(next.clock)next.clock.runningSince=null;
