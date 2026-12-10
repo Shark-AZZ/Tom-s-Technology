@@ -1,4 +1,3 @@
 @echo off
 cd /d "%~dp0"
-node admin/index.js --open
-pause
+start "" "%~dp0NightChessPanel.exe"

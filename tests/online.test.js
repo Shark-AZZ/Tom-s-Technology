@@ -30,6 +30,12 @@ const notice=wait(black,'notice');black.emit('move',{from:'e7',to:'e5'});assert.
  for(const s of clients)s.disconnect();await app.close();app=createApp({dataDir:dir});assert.equal(app.rooms.get('1234').result,null);assert.ok(app.rooms.get('1234').players.every(p=>!p.sid));
  }finally{for(const s of clients)s.disconnect();await app.close();rmSync(dir,{recursive:true,force:true});}
 });
+test('both players prepare concurrently exactly once; acknowledgement is idempotent',async()=>{
+ const dir=mkdtempSync(path.join(tmpdir(),'night-ready-'));const app=createApp({dataDir:dir});await new Promise(r=>app.http.listen(0,'127.0.0.1',r));const clients=[];const url='http://127.0.0.1:'+app.http.address().port;
+ try{for(const token of ['a','b']){const s=io(url,{autoConnect:false,forceNew:true});clients.push(s);s.connect();await wait(s,'connect');const state=wait(s,'state');s.emit('join',{code:'4567',token:token.repeat(48),name:token});await state;}
+ const replies=await Promise.all(clients.map(s=>new Promise(resolve=>s.emit('ready',{ready:true,help:false},resolve))));assert.ok(replies.every(r=>r.ok));assert.ok(app.rooms.get('4567').started);const again=await new Promise(resolve=>clients[0].emit('ready',{ready:true,help:false},resolve));assert.equal(again.state.started,true);assert.ok(again.state.revision>=replies[0].state.revision);
+ }finally{for(const s of clients)s.disconnect();await app.close();rmSync(dir,{recursive:true,force:true});}
+});
 test('one online player keeps room; both offline reserve code, restore identity, then release',async()=>{
  const dir=mkdtempSync(path.join(tmpdir(),'night-retention-'));const app=createApp({dataDir:dir,roomRetentionMs:180});await new Promise(r=>app.http.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+app.http.address().port,clients=[];
  async function connect(token){const s=io(url,{autoConnect:false,forceNew:true});clients.push(s);s.connect();await wait(s,'connect');return {s,token};}

@@ -9,7 +9,7 @@ export function advanceClock(room,now=Date.now()) {
 }
 export function syncClock(room,now=Date.now()) {
  const c=advanceClock(room,now);
- c.runningSince=room.started&&room.chess.history().length>0&&!room.result&&!room.pending&&room.players.length===2&&room.players.every(p=>p.sid)?now:null;
+ c.runningSince=!room.result&&!room.pending&&(room.started||room.chess.history().length===0)?now:null;
  c.activeColor=room.chess.turn();return c;
 }
 export function recordTime(room,now=Date.now()) {const c=advanceClock(room,now);c.moveTimes.push(c.turnMs);c.turnMs=0;}

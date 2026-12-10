@@ -1,16 +1,16 @@
 param([string]$Destination='E:\ChessServer')
 $ErrorActionPreference='Stop'
 $sourceRoot=(Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-if (!(Get-Command node -ErrorAction SilentlyContinue)) { throw '请先安装 Node.js 22.12 或更新版本 https://nodejs.org' }
+if (!(Get-Command node -ErrorAction SilentlyContinue)) { throw 'Install Node.js 22.12 or later: https://nodejs.org' }
 Set-Location -LiteralPath $sourceRoot
 & npm.cmd ci
-if ($LASTEXITCODE -ne 0) { throw '安装依赖失败' }
+if ($LASTEXITCODE -ne 0) { throw 'Dependency installation failed' }
 $oldDefault=$env:VITE_SERVER_URL
-try { $env:VITE_SERVER_URL=''; & npm.cmd run build; if ($LASTEXITCODE -ne 0) { throw '构建失败' } }
+try { $env:VITE_SERVER_URL=''; & npm.cmd run build; if ($LASTEXITCODE -ne 0) { throw 'Build failed' } }
 finally { $env:VITE_SERVER_URL=$oldDefault }
 New-Item -ItemType Directory -Path $Destination -Force | Out-Null
 $resolvedDestination=(Resolve-Path -LiteralPath $Destination).Path
-if ($resolvedDestination -eq $sourceRoot) { throw '请选择源码目录以外的部署目录' }
+if ($resolvedDestination -eq $sourceRoot) { throw 'Destination must differ from source checkout' }
 foreach($name in @('server','admin','dist')) {
   New-Item -ItemType Directory -Path (Join-Path $Destination $name) -Force | Out-Null
   Copy-Item -Path (Join-Path $sourceRoot "$name\*") -Destination (Join-Path $Destination $name) -Recurse -Force
@@ -28,6 +28,8 @@ if (!(Test-Path -LiteralPath $tunnelTool)) {
 }
 Set-Location -LiteralPath $Destination
 & npm.cmd ci --omit=dev
-if ($LASTEXITCODE -ne 0) { throw '后端安装失败' }
-Write-Host "安装完成：$Destination。运行 启动管理面板.cmd，再在面板点击启动服务。"
-Write-Host '已有棋局数据和 runtime.env 保留。升级前请先在面板停止服务，升级后重新启动。'
+if ($LASTEXITCODE -ne 0) { throw 'Backend dependency installation failed' }
+Write-Host "Installed to $Destination. Launch NightChessPanel.exe."
+Write-Host 'Existing data and runtime.env are preserved. Stop services before upgrading, then restart.'
+
+& (Join-Path $sourceRoot "desktop\build.ps1") -Output (Join-Path $Destination "NightChessPanel.exe")

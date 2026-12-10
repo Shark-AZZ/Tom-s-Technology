@@ -13,4 +13,4 @@ export function outcome(chess) {
   return null;
 }
 export function claimable(chess){return chess.isThreefoldRepetition() || Number(chess.fen().split(' ')[4])>=100;}
-export function undoCount(chess,color){const h=chess.history({verbose:true}); const i=h.findLastIndex(m=>m.color===color);return i<0?0:h.length-i;}
+export function undoCount(chess,color){const h=chess.history({verbose:true}); let i=h.length-1;while(i>=0&&h[i].color!==color)i--;return i<0?0:h.length-i;}

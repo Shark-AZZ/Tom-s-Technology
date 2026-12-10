@@ -7,7 +7,9 @@
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "start": "node server/index.js",
-    "test": "node --test tests/*.test.js"
+    "test": "node --test tests/*.test.js",
+    "assets": "node scripts/generate-pieces.mjs",
+    "desktop:build": "powershell -NoProfile -File desktop/build.ps1"
   },
   "dependencies": {
     "chess.js": "^1.4.0",
@@ -17,6 +19,7 @@
     "ws": "8.23.1"
   },
   "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
     "vite": "^8.4.2"
   },
   "engines": {
