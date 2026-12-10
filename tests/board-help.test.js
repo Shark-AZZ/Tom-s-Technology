@@ -20,3 +20,20 @@ test('battle waits for central start, preserves pause, and exposes an assist tog
  study.setBattle(true);study.reset();assert.equal(study.running,false);assert.equal(study.started,false);assert.match(study.centerButton(),/>开始</);assert.ok(!study.controls().includes('只走一步'));assert.equal(study.step,undefined);
  study.toggle();assert.equal(study.running,true);assert.equal(study.centerButton(),'');study.pause();assert.equal(study.started,true);assert.equal(study.running,false);study.toggleAssist();assert.equal(study.assist,false);assert.equal(study.serialize().assist,false);study.end();assert.equal(ended,true);
 });
+
+test('battle arrows default off and remain independent from dashed assists, including restore and review',()=>{
+ const game=new Chess(),noop=()=>{},history=[game.move('e4'),game.move('e5')],oldStorage=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
+ let saved={fen:game.fen(),study:{battle:true,assist:true,notes:history.map((move,i)=>({color:move.color,ply:i+1,move}))}};
+ Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:()=>JSON.stringify(saved)}});
+ const make=()=>createStudy({game:()=>game,data:()=>({result:null}),mode:()=> 'local',cursor:()=>null,esc:s=>s,epoch:()=>0,pauseClock:noop,resumeClock:noop,persist:noop,render:noop});
+ try{
+  const study=make(),overlay=ply=>study.overlay({},false,ply);
+  assert.equal(study.arrowHints,false);assert.equal(study.assist,true);
+  assert.equal((overlay(2).match(/class="move-guide"/g)||[]).length,2);assert.ok(!overlay(2).includes('marker-end='));assert.match(overlay(2),/stroke-dasharray=/);
+  study.toggleArrows();assert.equal((overlay(2).match(/class="move-arrow"/g)||[]).length,2);assert.equal((overlay(2).match(/class="move-guide"/g)||[]).length,2);
+  study.toggleAssist();assert.equal((overlay(2).match(/class="move-arrow"/g)||[]).length,2);assert.ok(!overlay(2).includes('move-guide'));
+  saved.study=study.serialize();const restored=make();assert.equal(restored.arrowHints,true);assert.equal(restored.assist,false);
+  assert.equal((restored.overlay({},true,1).match(/class="move-arrow"/g)||[]).length,1);assert.equal(restored.overlay({},false,0),'');
+  study.toggleArrows();assert.equal(overlay(2),'');study.toggleAssist();assert.match(overlay(2),/move-guide/);assert.ok(!overlay(2).includes('move-arrow'));
+ }finally{if(oldStorage)Object.defineProperty(globalThis,'localStorage',oldStorage);else delete globalThis.localStorage;}
+});
