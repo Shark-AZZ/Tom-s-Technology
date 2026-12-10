@@ -26,3 +26,5 @@ html,body,#app,dialog{overflow-anchor:none}dialog{position:fixed;max-height:85vh
 dialog:not([open]){display:none}dialog[open]{display:block;z-index:100}
 .play-modes{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}.play-modes button{background:#304d50;color:#b7e2d1;padding:9px 12px;border-radius:7px;font-size:13px}
 .taken>.player-hint{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}.captured-list{display:flex;max-width:45%;overflow:hidden;flex-shrink:0}
+
+.ai-fields{text-align:left}.ai-fields>label:not(.checkbox){display:block;margin:12px 0 6px}.ai-fields input:not([type=checkbox]){width:100%;font-size:16px}.ai-fields p{font-size:12px;line-height:1.6}

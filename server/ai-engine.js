@@ -1,0 +1,13 @@
+import {Chess} from 'chess.js';
+const values={p:100,n:320,b:330,r:500,q:900,k:0};
+function score(c,color){let s=0;for(const row of c.board())for(const p of row)if(p)s+=(p.color===color?1:-1)*values[p.type];if(c.isCheckmate())s+=c.turn()===color?-100000:100000;return s;}
+export function basicAi(fen){const c=new Chess(fen),color=c.turn(),moves=c.moves({verbose:true});if(!moves.length)throw Error('当前没有合法走法');const deadline=Date.now()+220;let best=moves[0],bestScore=-Infinity;for(const m of moves){c.move(m);let value=score(c,color);if(!c.isCheckmate()){let worst=Infinity;for(const reply of c.moves({verbose:true})){c.move(reply);worst=Math.min(worst,score(c,color));c.undo();if(Date.now()>deadline)break;}if(worst!==Infinity)value=worst;}value+=['d4','e4','d5','e5'].includes(m.to)?8:0;c.undo();if(value>bestScore){bestScore=value;best=m;}if(Date.now()>deadline)break;}return {from:best.from,to:best.to,...(best.promotion?{promotion:best.promotion}:{})};}
+export async function chooseAi(fen,settings,forceApi=false){
+ const c=new Chess(fen),legal=c.moves({verbose:true});if(!legal.length)throw Error('当前没有合法走法');
+ if((!settings.enabled||!settings.apiKey)&&!forceApi)return {move:basicAi(fen),source:'本地 AI'};
+ if(!settings.apiKey)throw Error('请先填写 API Key；不填写时使用基础 AI');
+ if(!settings.model)throw Error('尚未配置模型名称');const endpoint=settings.baseUrl.endsWith('/chat/completions')?settings.baseUrl:settings.baseUrl.replace(/\/$/,'')+'/chat/completions';
+ const allowed=legal.map(m=>m.from+m.to+(m.promotion||''));const response=await fetch(endpoint,{method:'POST',signal:AbortSignal.timeout(18000),headers:{'Content-Type':'application/json',...(settings.apiKey?{Authorization:'Bearer '+settings.apiKey}:{})},body:JSON.stringify({model:settings.model,messages:[{role:'system',content:'You play standard chess. Choose exactly one move from the supplied legal UCI moves. Reply only with JSON {"move":"e2e4"}.'},{role:'user',content:JSON.stringify({fen,legalMoves:allowed})}],max_tokens:120,...(new URL(endpoint).hostname.endsWith('volces.com')?{thinking:{type:'disabled'}}:{})})});
+ if(!response.ok)throw Error('AI 接口返回 HTTP '+response.status);const data=await response.json();const text=String(data.choices?.[0]?.message?.content||'');let uci;try{uci=JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g,'')).move;}catch{uci=text.match(/\b[a-h][1-8][a-h][1-8][qrbn]?\b/)?.[0];}
+ const move=legal.find(m=>m.from+m.to+(m.promotion||'')===uci);if(!move)throw Error('AI 返回了不合法的走法，可重试或改用本地 AI');return {move:{from:move.from,to:move.to,...(move.promotion?{promotion:move.promotion}:{})},source:'API AI · '+settings.model};
+}

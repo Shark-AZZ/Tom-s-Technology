@@ -38,6 +38,8 @@ powershell -File .\deploy\windows\setup.ps1 -Destination E:\ChessServer
 
 ## 原生 EXE 与 AI 对战
 
+网页“AI 对战”旁有“AI 设置”，可填自己的 API URL、模型和 Key。自己的 Key 优先，留在当前页面内存，刷新即清除；API 直接请求供应商，需允许浏览器跨域。默认未填 Key 时基础 AI 完全在浏览器计算，不需要后端或公网通道。只有勾选“使用 EXE 面板配置”才连接后端使用面板 API。连接出错可点击“改用基础 AI”。
+
 运行 E:\ChessServer\NightChessPanel.exe，打开 Windows 原生管理窗口，可选择公网方式、填写 API 地址 / 模型 / 自己的 API Key，并测试接口。Key 仅保存在本机 data/ai-settings.json，不上传仓库。填写新 Key 保存后优先启用用户 API，关闭 API 时使用基础本地 AI。
 
 预填火山引擎 Ark Base URL `https://ark.cn-beijing.volces.com/api/v3`、模型 `doubao-seed-2-1-lite-260915`。API Key 留空。前端选择“AI 对战”后你执白，AI 执黑。真实 API 连接需由用户填写有效 Key 后测试。
