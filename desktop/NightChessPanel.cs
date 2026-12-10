@@ -13,6 +13,7 @@ public sealed class NightChessPanel : Form {
  readonly string root; readonly string endpoint="http://127.0.0.1:31881";
  readonly JavaScriptSerializer json=new JavaScriptSerializer();
  readonly Color background=Color.FromArgb(16,30,36),card=Color.FromArgb(27,48,57),mint=Color.FromArgb(143,228,187),muted=Color.FromArgb(151,177,184);
+ readonly Label discoveryStatus=new Label();
  readonly Label serviceStatus=new Label(),tunnelStatus=new Label(),connections=new Label(),feedback=new Label(),localState=new Label(),githubState=new Label();
  readonly TextBox localLink=new TextBox(),githubLink=new TextBox(),publicLink=new TextBox(),externalLink=new TextBox(),logs=new TextBox();
  readonly CheckBox aiEnabled=new CheckBox();readonly TextBox aiUrl=new TextBox(),aiModel=new TextBox(),aiKey=new TextBox();bool aiDirty=false;readonly ComboBox modes=new ComboBox(); readonly System.Windows.Forms.Timer timer=new System.Windows.Forms.Timer();
@@ -21,7 +22,7 @@ public sealed class NightChessPanel : Form {
   root=directory;Text="夜棋 · 本机管理面板";Size=new Size(1040,860);MinimumSize=new Size(800,680);StartPosition=FormStartPosition.CenterScreen;BackColor=background;ForeColor=Color.FromArgb(223,238,235);Font=new Font("Microsoft YaHei UI",10);AutoScaleMode=AutoScaleMode.Dpi;
   var page=new FlowLayoutPanel{Dock=DockStyle.Fill,FlowDirection=FlowDirection.TopDown,WrapContents=false,AutoScroll=true,Padding=new Padding(26)};Controls.Add(page);
   page.Controls.Add(Title("夜棋 · 本机管理面板",23,50));page.Controls.Add(Title("本机运行前后端 · 选择连接方式 · 分享客户端链接",10,30));
-  var clients=Card("客户端入口",210);page.Controls.Add(clients);LinkRow(clients,"本机客户端",localLink,localState,52);LinkRow(clients,"GitHub 客户端",githubLink,githubState,108);connections.SetBounds(22,166,850,28);connections.ForeColor=muted;clients.Controls.Add(connections);
+  var clients=Card("客户端入口",245);page.Controls.Add(clients);LinkRow(clients,"本机客户端",localLink,localState,52);LinkRow(clients,"GitHub 客户端",githubLink,githubState,108);connections.SetBounds(22,166,850,28);connections.ForeColor=muted;clients.Controls.Add(connections);discoveryStatus.SetBounds(22,201,850,28);discoveryStatus.ForeColor=muted;clients.Controls.Add(discoveryStatus);
   var services=Card("服务与公网连接",330);page.Controls.Add(services);
   serviceStatus.SetBounds(22,48,420,32);serviceStatus.Font=new Font(Font.FontFamily,14,FontStyle.Bold);services.Controls.Add(serviceStatus);
   tunnelStatus.SetBounds(470,48,420,32);tunnelStatus.Font=new Font(Font.FontFamily,14,FontStyle.Bold);services.Controls.Add(tunnelStatus);
@@ -64,14 +65,14 @@ public sealed class NightChessPanel : Form {
   try{await Request("/api/status",null);feedback.Text="已连接正在运行的本机服务";return;}catch{}
   try{
    string node=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"nodejs","node.exe");if(!File.Exists(node))node="node.exe";
-   var start=new ProcessStartInfo(node,"admin/index.js"){WorkingDirectory=root,UseShellExecute=false,CreateNoWindow=true,WindowStyle=ProcessWindowStyle.Hidden};start.EnvironmentVariables["NIGHT_AUTO_START"]="1";manager=Process.Start(start);
+   var start=new ProcessStartInfo(node,"admin/index.js"){WorkingDirectory=root,UseShellExecute=false,CreateNoWindow=true,WindowStyle=ProcessWindowStyle.Hidden};start.EnvironmentVariables["NIGHT_AUTO_START"]="1";start.EnvironmentVariables["NIGHT_AUTO_TUNNEL"]="1";manager=Process.Start(start);
    for(int i=0;i<30;i++){await Task.Delay(200);try{await Request("/api/status",null);feedback.Text="本机程序已启动";return;}catch{}}
    throw new Exception("管理服务启动超时，请检查 Node.js 和 logs 文件夹。");
   }catch(Exception e){feedback.Text="启动失败："+e.Message;}
  }
  async Task RefreshStatus(){if(refreshing||closing)return;refreshing=true;try{
    var d=await Request("/api/status",null);serviceStatus.Text=Flag(d,"healthy")?"棋局服务 · 正在运行":"棋局服务 · 已停止";serviceStatus.ForeColor=Flag(d,"healthy")?mint:muted;tunnelStatus.Text="内置通道 · "+Value(d,"tunnelStatusText");tunnelStatus.ForeColor=Flag(d,"tunnelConnected")?mint:muted;
-   localLink.Text=Value(d,"localUrl");githubLink.Text=Value(d,"pagesUrl");publicLink.Text=Value(d,"publicUrl");localState.Text=Flag(d,"healthy")?"可访问":"已停止";githubState.Text=Flag(d,"githubAvailable")?"可访问":"检查超时";connections.Text="当前客户端连接 "+Value(d,"connections")+" 个 · 在线棋手 "+Value(d,"onlinePlayers")+" 人 · 已保存房间 "+Value(d,"roomCount")+" 个";
+   localLink.Text=Value(d,"localUrl");githubLink.Text=Value(d,"pagesUrl");publicLink.Text=Value(d,"publicUrl");localState.Text=Flag(d,"healthy")?"可访问":"已停止";githubState.Text=!Flag(d,"githubAvailable")?"检查超时":Flag(d,"onlineAvailable")?"联机可用":"等待通道";discoveryStatus.Text=Value(d,"discoveryStatusText");connections.Text="当前客户端连接 "+Value(d,"connections")+" 个 · 在线棋手 "+Value(d,"onlinePlayers")+" 人 · 已保存房间 "+Value(d,"roomCount")+" 个";
    if(!settingsDirty){var mode=Value(d,"publicMode");modes.SelectedIndex=mode=="external"?1:mode=="lan"?2:mode=="localhost"?3:0;externalLink.Text=Value(d,"externalUrl");settingsDirty=false;}
    if(!aiDirty&&d.ContainsKey("ai")){var ai=(Dictionary<string,object>)d["ai"];aiEnabled.Checked=Flag(ai,"enabled");aiUrl.Text=Value(ai,"baseUrl");aiModel.Text=Value(ai,"model");}
    var log=Value(d,"logs");if(logs.Text!=log)logs.Text=log;if(Value(d,"lastError")!="")feedback.Text=Value(d,"lastError");

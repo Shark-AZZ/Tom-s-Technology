@@ -10,7 +10,7 @@ test('two clients: matching, readiness, authority, undo, reconnect, persistence 
  const dir=mkdtempSync(path.join(tmpdir(),'night-chess-'));let app=createApp({dataDir:dir});await new Promise(r=>app.http.listen(0,'127.0.0.1',r));let url='http://127.0.0.1:'+app.http.address().port;const clients=[];
  const join=async(token,name,code='1234')=>{const s=io(url,{autoConnect:false,forceNew:true});clients.push(s);s.connect();await wait(s,'connect');const got=wait(s,'state');s.emit('join',{code,token,name,help:false});const d=await got;s.color=d.players.find(p=>p.name===name)?.color;return s;};
  try{const a=await join('a'.repeat(48),'Alice'),b=await join('b'.repeat(48),'Bob');const third=io(url,{autoConnect:false});clients.push(third);third.connect();await wait(third,'connect');const full=wait(third,'notice');third.emit('join',{code:'1234',token:'c'.repeat(48)});assert.match(await full,/已满/);
- let update=wait(a,'state',d=>d.players.find(p=>p.color===a.color).ready);a.emit('ready',{ready:true,help:false});await update;update=wait(a,'state',d=>d.started);b.emit('ready',{ready:true,help:false});let d=await update;assert.equal(d.assist,false);
+ let update=wait(a,'state',d=>d.players.find(p=>p.color===a.color).ready);a.emit('ready',{ready:true,help:false});await update;update=wait(a,'state',d=>d.started);b.emit('ready',{ready:true,help:false});let d=await update;assert.equal(d.assist,true);
  const white=a.color==='w'?a:b,black=a.color==='b'?a:b;
  const incoming=wait(b,'chat');const chatAck=await new Promise(resolve=>a.emit('chat',{id:'test-chat-0001',text:'👋 你好'},resolve));assert.equal(chatAck.ok,true);assert.equal((await incoming).text,'👋 你好');
 const notice=wait(black,'notice');black.emit('move',{from:'e7',to:'e5'});assert.match(await notice,/等待/);

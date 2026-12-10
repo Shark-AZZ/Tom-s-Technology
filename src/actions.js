@@ -8,6 +8,7 @@ export function previewAction(state,color,event,payload) {
  if(event==='cancelRequest')next.pending=null;
  if(event==='respond'){
   const q=next.pending;if(!q||q.from===color)return next;
+  if(payload.accept&&q.kind==='assist'){next.assist=false;next.players.forEach(p=>p.help=false);}
   if(payload.accept&&q.kind==='draw')next.result={text:'和棋 · 双方同意',winner:null};
   if(payload.accept&&q.kind==='undo'){
    const c=new ChessFromHistory(next.history);for(let i=0;i<q.count;i++)c.undo();next.history=c.history({verbose:true});next.fen=c.fen();next.turn=c.turn();next.check=c.isCheck();

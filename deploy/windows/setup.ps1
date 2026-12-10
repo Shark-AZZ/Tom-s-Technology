@@ -5,13 +5,15 @@ if (!(Get-Command node -ErrorAction SilentlyContinue)) { throw 'Install Node.js 
 Set-Location -LiteralPath $sourceRoot
 & npm.cmd ci
 if ($LASTEXITCODE -ne 0) { throw 'Dependency installation failed' }
-$oldDefault=$env:VITE_SERVER_URL
-try { $env:VITE_SERVER_URL=''; & npm.cmd run build; if ($LASTEXITCODE -ne 0) { throw 'Build failed' } }
-finally { $env:VITE_SERVER_URL=$oldDefault }
 New-Item -ItemType Directory -Path $Destination -Force | Out-Null
 $resolvedDestination=(Resolve-Path -LiteralPath $Destination).Path
 if ($resolvedDestination -eq $sourceRoot) { throw 'Destination must differ from source checkout' }
-foreach($name in @('server','admin','dist')) {
+& node (Join-Path $sourceRoot 'scripts/setup-discovery.mjs') (Join-Path $Destination 'data')
+if ($LASTEXITCODE -ne 0) { throw 'Automatic connection setup failed' }
+$oldDefault=$env:VITE_SERVER_URL
+try { $env:VITE_SERVER_URL=''; & npm.cmd run build; if ($LASTEXITCODE -ne 0) { throw 'Build failed' } }
+finally { $env:VITE_SERVER_URL=$oldDefault }
+foreach($name in @('server','admin','shared','dist')) {
   New-Item -ItemType Directory -Path (Join-Path $Destination $name) -Force | Out-Null
   Copy-Item -Path (Join-Path $sourceRoot "$name\*") -Destination (Join-Path $Destination $name) -Recurse -Force
 }
@@ -33,3 +35,5 @@ Write-Host "Installed to $Destination. Launch NightChessPanel.exe."
 Write-Host 'Existing data and runtime.env are preserved. Stop services before upgrading, then restart.'
 
 & (Join-Path $sourceRoot "desktop\build.ps1") -Output (Join-Path $Destination "NightChessPanel.exe")
+
+Write-Host 'For your own GitHub deployment, publish shared/discovery-config.json generated for this computer. Never upload data/discovery-key.json.'

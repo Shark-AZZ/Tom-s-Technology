@@ -1,0 +1,10 @@
+{
+  "relay": "https://ntfy.sh",
+  "topic": "night-chess-d66a8df5624f55c5df658bee983dc4a9",
+  "publicKey": {
+    "kty": "EC",
+    "x": "pSXGhdgiK4NLWIHO_YPcwa0aVUbiLey3GmToC84Qp24",
+    "y": "15yo66N2ID8zRl_KMUgx445Hqj0Ahq-KVEYiMmaU9qs",
+    "crv": "P-256"
+  }
+}
