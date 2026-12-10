@@ -28,6 +28,7 @@ export function createApp({dataDir=process.env.DATA_DIR||path.join(root,'data'),
  function publish(r){r.createdAt??=Date.now();if(r.result)r.endedAt??=Date.now();else r.endedAt=null;r.revision=(r.revision||0)+1;syncClock(r);r.updated=Date.now();trackVacancy(r);save();io.to(r.code).emit('state',snapshot(r));}
  app.get('/health',(_,res)=>res.json({ok:true,connections:io.engine.clientsCount,onlinePlayers:[...rooms.values()].reduce((n,r)=>n+r.players.filter(p=>p.sid).length,0),rooms:rooms.size}));app.use(express.static(path.join(root,'dist')));
  io.on('connection',socket=>{
+  socket.emit('server-info',{service:'night-chess',version:1});
   let joined=null;let count=0;let since=Date.now();
   const fail=msg=>socket.emit('notice',msg);
   socket.use((packet,next)=>{if(Date.now()-since>10000){count=0;since=Date.now();}if(++count>80)return next(new Error('操作过于频繁'));next();});

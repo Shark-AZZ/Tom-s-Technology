@@ -26,9 +26,9 @@ jobs:
       - run: npm test
       - run: npm run build
         env:
-          # .env.production contains the current default tunnel URL.
-          # Optional repository variable overrides it when set.
-          VITE_SERVER_URL: ${{ vars.VITE_SERVER_URL || 'https://inspector-kay-draft-reservation.trycloudflare.com' }}
+          # Shared links supply the current endpoint; an optional variable may
+          # provide an additional deployment endpoint.
+          VITE_SERVER_URL: ${{ vars.VITE_SERVER_URL }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
