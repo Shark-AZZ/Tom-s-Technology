@@ -25,3 +25,7 @@ test('429 uses increasing cooldowns, duplicate starts do not bypass them, and re
 test('stopped tunnel ignores late events from its old process',t=>{
  const {tunnel,children,timers}=harness(t);tunnel.start();const old=children[0];tunnel.stop();tunnel.start();old.stdout.emit('data','https://expired-room.trycloudflare.com\nRegistered tunnel connection\n');old.emit('exit',1);assert.equal(tunnel.status().state,'starting');assert.equal(tunnel.status().url,'');assert.equal(timers.length,0);tunnel.stop();
 });
+test('anonymous backup publishes its registered HTTPS domain and clears it when the SSH session ends',t=>{
+ const {tunnel,children}=harness(t);tunnel.start('localhost');const child=children[0];child.stdout.emit('data','Welcome https://admin.localhost.run/\n');assert.equal(tunnel.status().url,'');
+ child.stdout.emit('data',JSON.stringify({type:'run.localhost.tunnel.registered',data:{address:'demo.app.lhr.life'}})+'\n');assert.equal(tunnel.status().connected,true);assert.equal(tunnel.status().url,'https://demo.app.lhr.life');child.emit('exit',0);assert.equal(tunnel.status().url,'');tunnel.stop();
+});

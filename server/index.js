@@ -10,7 +10,7 @@ import {concessionResult} from './result.js';
 import {outcome,claimable,undoCount} from './game.js';
 import {initClock,advanceClock,syncClock,recordTime,rewindClock} from './clock.js';
 import {makeMessage} from './messages.js';
-import {hintState,requestHints,grantHints,lockHints,canUseHint,spendHint} from './hints.js';
+import {hintState,requestHints,grantHints,rejectHints,lockHints,canUseHint,spendHint} from './hints.js';
 import {analyzeNode} from './stockfish-node.js';
 import {moveFromUci,strongestLevel} from './ai-profiles.js';
 import {explainHint} from './commentary.js';
@@ -45,8 +45,9 @@ export function createApp({dataDir=process.env.DATA_DIR||path.join(root,'data'),
   let lastAi=0,aiController=null;
   socket.on('ai-move',async(input={},ack)=>{if(typeof ack!=='function')return;if((aiInFlight>=1&&!aiController)||(Date.now()-lastAi<1000&&!aiController))return ack({ok:false,message:'AI 正在处理请求，请稍后重试'});if(typeof input.fen!=='string'||input.fen.length>140)return ack({ok:false,message:'局面格式不正确'});lastAi=Date.now();aiController?.abort();const controller=new AbortController();aiController=controller;aiInFlight++;try{const result=await chooseAi(input.fen,{...aiSettings(dataDir),difficulty:input.difficulty,signal:controller.signal});ack({ok:true,...result});}catch(e){ack({ok:false,message:e.name==='TimeoutError'?'AI 接口响应超时，请重试':e.message});}finally{aiInFlight--;if(aiController===controller)aiController=null;}});
   const hintBusy=new Set();
-  socket.on('hint-request',(input={},ack)=>{if(typeof ack!=='function'||!joined)return;try{const {r,p}=joined;if(!r.players.some(q=>q!==p&&q.sid))throw Error('请等待对方在线');requestHints(r,p.color,randomBytes(8).toString('hex'));publish(r);ack({ok:true});}catch(e){ack({ok:false,message:e.message});}});
+  socket.on('hint-request',(input={},ack)=>{if(typeof ack!=='function'||!joined)return;try{const {r,p}=joined;if(!r.started)throw Error('请先双方准备后再申请提示');if(!r.players.some(q=>q!==p&&q.sid))throw Error('请等待对方在线');requestHints(r,p.color,randomBytes(8).toString('hex'));publish(r);ack({ok:true});}catch(e){ack({ok:false,message:e.message});}});
   socket.on('hint-grant',(input={},ack)=>{if(typeof ack!=='function'||!joined)return;try{const {r,p}=joined;grantHints(r,p.color,input.target,input.id,input.count);publish(r);ack({ok:true});}catch(e){ack({ok:false,message:e.message});}});
+  socket.on('hint-reject',(input={},ack)=>{if(typeof ack!=='function'||!joined)return;try{const {r,p}=joined;rejectHints(r,p.color,input.target,input.id);publish(r);const requester=r.players.find(q=>q.color===input.target);if(requester?.sid)io.to(requester.sid).emit('notice','对方拒绝了提示申请');ack({ok:true});}catch(e){ack({ok:false,message:e.message});}});
   socket.on('hint-cancel',(_,ack)=>{if(!joined)return;hintState(joined.r)[joined.p.color].request=null;publish(joined.r);if(typeof ack==='function')ack({ok:true});});
   socket.on('hint-use',async(input={},ack)=>{
    if(typeof ack!=='function'||!joined)return;const {r,p}=joined,fen=r.chess.fen(),game=r.createdAt,id=String(input.id||'');

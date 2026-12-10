@@ -13,6 +13,9 @@ export function grantHints(room,approver,target,id,count){
  if(room.result||h.locked)throw Error('申请者已经落子，无法设置额度');if(!Number.isInteger(count)||count<0||count>999)throw Error('请输入 0～999 的整数');
  h.limit=count;h.request=null;return h;
 }
+export function rejectHints(room,approver,target,id){
+ const h=hintState(room)[target];if(!h||target===approver||!h.request||h.request.id!==id)throw Error('提示额度申请已失效');h.request=null;return h;
+}
 export function lockHints(room,color){const h=hintState(room)[color];h.locked=true;h.request=null;}
 export function canUseHint(room,color){const h=hintState(room)[color];if(room.result)throw Error('本局已结束');if(h.limit===null)throw Error('请先向对方申请提示额度');if(h.used>=h.limit)throw Error('本局提示次数已用完');return h;}
 export function spendHint(room,color){const h=canUseHint(room,color);h.used++;return h;}

@@ -20,6 +20,12 @@ test('battle waits for central start, preserves pause, and exposes an assist tog
  study.setBattle(true);study.reset();assert.equal(study.running,false);assert.equal(study.started,false);assert.match(study.centerButton(),/>开始</);assert.ok(!study.controls().includes('只走一步'));assert.equal(study.step,undefined);
  study.toggle();assert.equal(study.running,true);assert.equal(study.centerButton(),'');study.pause();assert.equal(study.started,true);assert.equal(study.running,false);study.toggleAssist();assert.equal(study.assist,false);assert.equal(study.serialize().assist,false);study.end();assert.equal(ended,true);
 });
+test('room entry and preparation cannot show or send a hint quota request',async()=>{
+ const game=new Chess(),noop=()=>{},calls=[];let connecting=true;const d={started:false,turn:'w',history:[],hints:{w:{limit:null,request:{id:'old-request'}},b:{limit:null,request:null}}};
+ const study=createStudy({game:()=>game,data:()=>d,mode:()=> 'online',connecting:()=>connecting,color:()=> 'w',ai:()=>false,esc:s=>s,epoch:()=>0,pauseClock:noop,resumeClock:noop,persist:noop,render:noop,notify:noop,modal:()=>{throw Error('Room entry must not open a hint modal');},socket:()=>({connected:true,timeout:()=>({emit:(event,value,ack)=>{calls.push(event);ack(null,{ok:true});}})}),afterPaint:fn=>fn()});
+ assert.equal(study.quotaDialog(),false);await study.hint('w');assert.deepEqual(calls,[]);connecting=false;assert.equal(study.quotaDialog(),false);await study.hint('w');assert.deepEqual(calls,[]);
+ d.started=true;d.hints.w.request=null;assert.equal(study.quotaDialog(),false);assert.deepEqual(calls,[]);await study.hint('w');assert.deepEqual(calls,['hint-request']);
+});
 
 test('battle arrows default off and remain independent from legal-move assists, including restore and review',()=>{
  const game=new Chess(),noop=()=>{},history=[game.move('e4'),game.move('e5')],oldStorage=Object.getOwnPropertyDescriptor(globalThis,'localStorage');
@@ -32,8 +38,8 @@ test('battle arrows default off and remain independent from legal-move assists, 
   assert.equal(overlay(2),'');assert.equal(study.pickedSquare(game.fen()),null);
   study.toggleArrows();assert.equal((overlay(2).match(/class="move-arrow"/g)||[]).length,2);assert.ok(!overlay(2).includes('stroke-dasharray'));
   study.toggleAssist();assert.equal((overlay(2).match(/class="move-arrow"/g)||[]).length,2);assert.ok(!overlay(2).includes('move-guide'));
-  assert.equal(study.level,'maximum');assert.equal((study.levelControls().match(/data-action="battle-level"/g)||[]).length,4);study.setLevel('normal');assert.equal(study.level,'normal');assert.equal(game.history().length,2);
-  saved.study=study.serialize();const restored=make();assert.equal(restored.arrowHints,true);assert.equal(restored.assist,false);assert.equal(restored.level,'normal');
+  assert.equal(study.level('w'),'maximum');assert.equal(study.level('b'),'maximum');assert.equal(game.history().length,2);
+  saved.study=study.serialize();saved.study.sides.w.difficulty='normal';const restored=make();assert.equal(restored.arrowHints,true);assert.equal(restored.assist,false);assert.equal(restored.level('w'),'normal');assert.equal(restored.level('b'),'maximum');
   assert.equal((restored.overlay({},true,1).match(/class="move-arrow"/g)||[]).length,1);assert.equal(restored.overlay({},false,0),'');
   study.toggleArrows();assert.equal(overlay(2),'');study.toggleAssist();assert.equal(overlay(2),'');assert.equal(study.assist,true);
  }finally{if(oldStorage)Object.defineProperty(globalThis,'localStorage',oldStorage);else delete globalThis.localStorage;}
