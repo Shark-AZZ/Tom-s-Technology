@@ -19,15 +19,15 @@ test('army defaults are flip for practice and dark for every competitive mode; o
  assert.deepEqual(prefs.get('ai','army'),{kind:'army',hidden:false});assert.equal(prefs.get('practice','xiangqi').hidden,false);
 });
 
-test('all visible pieces face the current mover in both same-screen modes, including every children variant and reversed seats',()=>{
+test('practice keeps piece orientation while duel faces the current mover, including every children variant and reversed seats',()=>{
  for(const mode of ['practice','duel'])for(const kind of kindList)for(const variant of [{hidden:false},{hidden:true},...(kind==='gomoku'?[]:[{kids:true}])]){
   const g=createGame({kind,...variant});if(g.phase==='setup'){g.confirmSetup('w');g.confirmSetup('b');}
   if(g.kids||(['army','jungle'].includes(kind)&&g.hidden))for(let i=0;i<2;i++)g.move(g.moves({verbose:true}).find(m=>m.kind==='flip'));
   if(kind==='gomoku'){g.move({kind:'place',to:'h8'});g.move({kind:'place',to:'j8'});}
   for(const side of ['w','b'])for(const bottom of ['w','b'])for(const rev of [false,true]){
-   const v={...g.view(side),side},doc=new JSDOM(renderBoard(v,{dual:mode==='duel',faceTurn:true,bottomColor:bottom,rev})).window.document;
+   const v={...g.view(side),side},doc=new JSDOM(renderBoard(v,{dual:mode==='duel',faceTurn:mode==='duel',bottomColor:bottom,rev})).window.document;
    const pieces=[...doc.querySelectorAll('.multi-piece')].filter(n=>n.textContent||n.children.length);
-   assert.ok(pieces.length);assert.ok(pieces.every(n=>n.classList.contains('opposite')===(side!==bottom)),[mode,kind,JSON.stringify(variant),side,bottom,rev].join('/'));doc.defaultView.close();
+   assert.ok(pieces.length);assert.ok(pieces.every(n=>n.classList.contains('opposite')===(mode==='duel'&&side!==bottom)),[mode,kind,JSON.stringify(variant),side,bottom,rev].join('/'));doc.defaultView.close();
   }
  }
 });

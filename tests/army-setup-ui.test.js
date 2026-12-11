@@ -4,8 +4,8 @@ import {clashOverlay} from '../src/multi/clash.js';
 
 test('same-screen deployment has separate opposing controls and only the current side can change or confirm formation',()=>{
  const g=createGame({kind:'army'}),view=()=>g.view(g.setupReady.w?'b':'w');
- const render=()=>new JSDOM(setupControls(view(),{side:'b',opposite:true})+'<div class="board"></div>'+setupControls(view(),{side:'w'})).window.document;
- let doc=render();assert.equal(doc.querySelectorAll('.setup-actions button').length,4);assert.ok(doc.querySelector('[data-setup-side=b]').classList.contains('setup-top'));
+ const render=()=>new JSDOM('<div class="player duel-top">'+setupControls(view(),{side:'b'})+'</div><div class="board"></div><div class="player">'+setupControls(view(),{side:'w'})+'</div>').window.document;
+ let doc=render();assert.equal(doc.querySelectorAll('.army-setup button').length,4);assert.ok(doc.querySelector('[data-setup-side=b]').closest('.player').classList.contains('duel-top'));
  assert.ok([...doc.querySelectorAll('[data-setup-side=b] button')].every(b=>b.disabled));assert.ok([...doc.querySelectorAll('[data-setup-side=w] button')].every(b=>!b.disabled));
  g.confirmSetup('w');doc=render();assert.ok([...doc.querySelectorAll('[data-setup-side=w] button')].every(b=>b.disabled));assert.match(doc.querySelector('[data-setup-side=w] .setup-confirm').textContent,/已确认/);assert.ok([...doc.querySelectorAll('[data-setup-side=b] button')].every(b=>!b.disabled));
  g.confirmSetup('b');assert.equal(setupControls(view()),'');

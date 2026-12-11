@@ -1,31 +1,9 @@
-.game>.army-setup{display:grid;grid-template-columns:minmax(54px,.65fr) minmax(0,2fr);align-items:center;gap:12px;min-height:56px;margin:4px 0 8px;padding:5px 0;flex:none}
-.army-setup strong{display:grid;gap:2px;font-size:12px;line-height:16px;white-space:nowrap;font-weight:600}
-.army-setup strong small{font-size:10px;line-height:14px;color:var(--muted);font-weight:400}
-.army-setup .setup-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0}
-.army-setup .setup-actions button{display:flex;align-items:center;justify-content:center;gap:6px;width:100%!important;height:38px;min-height:38px;margin:0;padding:0 8px!important;border-radius:10px;border:1px solid var(--line);font-size:12px;font-weight:550;white-space:nowrap;transition:background .15s,opacity .15s,transform .15s}
-.army-setup .setup-actions button:active:not(:disabled){transform:scale(.97)}
-.army-setup .setup-random{background:transparent;color:var(--text)}
-.army-setup .setup-confirm{background:var(--mint);border-color:transparent!important;color:#173e34}
-.army-setup .setup-actions button:disabled{opacity:.38;cursor:default}
-.army-setup svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.game>.army-setup.setup-top{rotate:180deg;margin:8px 0 4px}
-.game:has(>.army-setup) .multi-board{max-height:calc(100svh - 310px)}
-.duel-mode:has(>.army-setup) .multi-board{max-height:calc(100svh - 430px)}
-.board-fullscreen .game>.army-setup{width:min(100%,680px);max-width:100%;padding:4px 8px;grid-template-columns:minmax(48px,.65fr) minmax(0,2fr);gap:8px;min-height:48px;margin:0;background:var(--focus-card)}
-.board-fullscreen .army-setup .setup-actions button{height:34px;min-height:34px;font-size:11px;padding:0 5px!important}
-.board-fullscreen .duel-mode:has(>.army-setup){grid-template-rows:40px 54px 48px 48px minmax(0,1fr) 48px 48px 54px;--focus-reserved:398px}
-.board-fullscreen .duel-mode:has(>.army-setup)>.army-setup.setup-top{grid-row:4}
-.board-fullscreen .duel-mode:has(>.army-setup)>.board-shell{grid-row:5}
-.board-fullscreen .duel-mode:has(>.army-setup)>.army-setup:not(.setup-top){grid-row:6}
-.board-fullscreen .duel-mode:has(>.army-setup)>.board-shell~.player{grid-row:7}
-.board-fullscreen .duel-mode:has(>.army-setup)>.game-controls:not(.duel-top){grid-row:8}
-@media(orientation:landscape) and (min-aspect-ratio:4/3){
- .board-fullscreen .duel-mode:has(>.army-setup){grid-template-rows:36px 48px minmax(0,1fr) 48px;--focus-reserved:164px}
- .board-fullscreen .duel-mode:has(>.army-setup)>.board-shell{grid-row:3}
- .board-fullscreen .duel-mode:has(>.army-setup)>.game-controls:not(.duel-top){grid-row:4}
- .board-fullscreen .game>.army-setup{position:absolute;grid-area:auto!important;left:auto;right:8px;bottom:8px;top:auto;width:20vw;grid-template-columns:1fr;gap:4px}
- .board-fullscreen .duel-mode>.army-setup.setup-top{left:8px;right:auto;top:176px;bottom:auto}
- .board-fullscreen .army-setup .setup-actions{gap:4px}
- .board-fullscreen .army-setup .setup-actions button{gap:2px;font-size:10px}
- .board-fullscreen .army-setup svg{width:12px;height:12px}
-}
+.player .army-setup{display:flex;align-items:center;gap:4px;flex:none;margin:0;padding:0;--setup-width:34px}
+.player .army-setup button{display:grid;place-items:center;width:var(--setup-width);min-width:var(--setup-width);max-width:var(--setup-width);height:34px;min-height:34px;margin:0;padding:2px;border-radius:8px;border:1px solid var(--line);font-size:10px;font-weight:550;line-height:13px;text-align:center;transition:background .15s,opacity .15s,transform .15s}
+.player .army-setup button:active:not(:disabled){transform:scale(.95)}
+.player .army-setup .setup-random{background:transparent;color:var(--text)}
+.player .army-setup .setup-confirm{background:var(--mint);border-color:transparent;color:#173e34}
+.player .army-setup button:disabled{opacity:.38;cursor:default}
+@media(max-width:760px){.player .army-setup{--setup-width:32px}.player .army-setup button{height:32px;min-height:32px;font-size:10px;line-height:12px}}
+.board-fullscreen .player .army-setup{--setup-width:28px;gap:3px}
+.board-fullscreen .player .army-setup button{height:28px;min-height:28px;font-size:9px;line-height:10px;border-radius:6px}
