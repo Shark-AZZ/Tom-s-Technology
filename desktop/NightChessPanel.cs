@@ -71,7 +71,7 @@ public sealed class NightChessPanel : Form {
   try{
    var portReport=await ReadPorts(false);foreach(var entry in (System.Collections.IEnumerable)portReport["ports"]){var portEntry=(Dictionary<string,object>)entry;if(Value(portEntry,"port")=="42881"&&Value(portEntry,"state")=="listening")throw new Exception("42881 被 "+Value(portEntry,"name")+"（PID "+Value(portEntry,"pid")+"）占用，请先查看端口自检。");}
    string node=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"nodejs","node.exe");if(!File.Exists(node))node="node.exe";
-   var start=new ProcessStartInfo(node,"\""+Path.Combine(root,"admin","index.js")+"\""){WorkingDirectory=root,UseShellExecute=false,CreateNoWindow=true,WindowStyle=ProcessWindowStyle.Hidden};start.EnvironmentVariables["NIGHT_AUTO_START"]="1";start.EnvironmentVariables["NIGHT_AUTO_TUNNEL"]="1";manager=Process.Start(start);
+   var start=new ProcessStartInfo(node,"--env-file=\""+Path.Combine(root,"runtime.env")+"\" \""+Path.Combine(root,"admin","index.js")+"\""){WorkingDirectory=root,UseShellExecute=false,CreateNoWindow=true,WindowStyle=ProcessWindowStyle.Hidden};start.EnvironmentVariables["NIGHT_AUTO_START"]="1";start.EnvironmentVariables["NIGHT_AUTO_TUNNEL"]="1";manager=Process.Start(start);
    for(int i=0;i<30;i++){await Task.Delay(200);try{await Request("/api/status",null);portsReleased=false;feedback.Text="本机程序已启动";return;}catch{}}
    throw new Exception("管理服务启动超时，请检查 Node.js 和 logs 文件夹。");
   }catch(Exception e){feedback.Text="启动失败："+e.Message;}
