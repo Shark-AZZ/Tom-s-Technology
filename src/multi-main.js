@@ -44,7 +44,7 @@ function onlineAction(event,payload={},project=s=>s,message){
 }
 const requestLabels={undo:'悔棋',draw:'求和',assist:'关闭辅助提示',swap:'换色重新开始',restart:'重来一局'};
 function onlineRequest(kind,extra={}){
- if(state.players.length!==2||state.players.some(p=>!p.online))return notice('请等待对方在线');
+ if(!(kind==='game'&&state.players.length===1&&!state.started)&&(state.players.length!==2||state.players.some(p=>!p.online)))return notice('请等待对方在线');
  if(state.pending)return notice('请先处理当前申请');if(kind==='undo'&&!undoCount({history:()=>state.history},color))return notice('还没有可以撤回的落子');
  const q={id:uid(),kind,from:color,count:kind==='undo'?undoCount({history:()=>state.history},color):0,...extra},at=Date.now();
  onlineAction(kind==='game'?'game-request':'request',kind==='game'?{...extra.options,id:q.id}:{kind,id:q.id},s=>s.pending?.id===q.id?s:projectRequest(s,q,at)).catch(()=>{});
