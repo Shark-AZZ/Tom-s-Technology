@@ -39,8 +39,8 @@
 .board-fullscreen .game>.battle-player .battle-analysis{height:38px;min-height:38px;max-height:38px;padding:0;gap:0;grid-template-rows:repeat(3,minmax(0,1fr))}
 .board-fullscreen .game>.battle-player .battle-analysis small{font-size:9px;line-height:12px;white-space:nowrap;overflow:auto}
 .board-fullscreen .duel-mode{grid-template-rows:40px 54px 48px minmax(0,1fr) 48px 54px;--focus-reserved:294px}
-.board-fullscreen .duel-mode>.game-controls.duel-top{grid-row:2;rotate:180deg}
-.board-fullscreen .duel-mode>.player.duel-top{grid-row:3;rotate:180deg}
+.board-fullscreen .duel-mode>.game-controls.duel-top{grid-row:2}
+.board-fullscreen .duel-mode>.player.duel-top{grid-row:3}
 .board-fullscreen .duel-mode>.board-shell{grid-row:4}
 .board-fullscreen .duel-mode>.board-shell~.player{grid-row:5}
 .board-fullscreen .duel-mode>.game-controls:not(.duel-top){grid-row:6}
