@@ -1,0 +1,5 @@
+/* Keep the original line box and select width; only the inner text is smaller. */
+.live-label .poem-line{font-size:8px;letter-spacing:0;white-space:nowrap}
+.intro .poem-line{font-size:11px;letter-spacing:0;white-space:nowrap}
+@media(max-width:760px){.live-label .poem-line{font-size:7.5px}}
+@media(max-width:380px){.live-label .poem-line{font-size:7px}}

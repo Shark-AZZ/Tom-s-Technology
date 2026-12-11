@@ -1,3 +1,4 @@
+import {preparedMove} from './prepared-move.js';
 import {Chess} from 'chess.js';
 import {createGame} from '../shared/games/index.js';
 import {locate,other} from '../shared/games/common.js';
@@ -23,8 +24,8 @@ function clockAt(s,at){const c=structuredClone(s.clock||{moveTimes:[],turnMs:0,t
 function updated(s,patch,at){return {...s,...patch,serverNow:(s.serverNow||at)+Math.max(0,at-(s._receivedAt||at)),_receivedAt:at};}
 function withView(s,view,patch,at){const history=view.history||s.history,views=s.views?s.views.slice(0,history.length+1):null;if(views)views[history.length]=view;return updated(s,{...patch,view,history,views},at);}
 export function projectMove(s,action,color,at=Date.now()){
- const v=structuredClone(s.view),h=s.history,clock=clockAt(s,at);let entry,result=null;
- if(v.kind==='chess'&&!v.hidden){
+ let v=structuredClone(s.view);const h=s.history,clock=clockAt(s,at),prepared=preparedMove(s,action,color);let entry,result=null;
+ if(prepared){v=prepared.view;entry=v.history.at(-1);result=prepared.result;}else if(v.kind==='chess'&&!v.hidden){
   const c=new Chess(s.fen),m=c.move(action);entry={...m};v.grid=c.board().flat().map(p=>p?{color:p.color,type:p.type,revealed:true}:null);v.check=c.isCheck();
   if(c.isCheckmate())result={winner:color,reason:'将死'};else if(c.isStalemate()||c.isInsufficientMaterial())result={winner:null,reason:c.isStalemate()?'逼和':'子力不足'};
  }else{
@@ -39,13 +40,14 @@ export function projectMove(s,action,color,at=Date.now()){
   const name=action.kind==='flip'?'翻开棋子':action.kind==='place'?'落子':pieceName(v.kind,p?.type,color);
   entry={...action,color,piece:p?.type,captured:captured==='?'?undefined:captured,clash,san:name+'（'+(action.from?action.from+' → ':'')+action.to+'）'};
  }
- v.side=other(color);v.history=[...h,entry];clock.moveTimes=[...(clock.moveTimes||[]),clock.turnMs];clock.turnMs=0;clock.activeColor=v.side;clock.runningSince=result?null:at;
- return withView(s,v,{turn:v.side,check:!!v.check,result,endedAt:result?(s.serverNow||at):null,legal:[],clock,pending:null},at);
+ if(!prepared)v.side=other(color);v.history=[...h,entry];clock.moveTimes=[...(clock.moveTimes||[]),clock.turnMs];clock.turnMs=0;clock.activeColor=v.side;clock.runningSince=result?null:at;
+ const assigned=prepared?.played.assigned&&prepared.played.assigned!==color;
+ return withView(s,v,{turn:v.side,check:!!v.check,result,endedAt:result?(s.serverNow||at):null,legal:[],clock,pending:null,...(prepared?{prepared:{epoch:s.createdAt,position:prepared.position},_selfColor:prepared.viewer,...(assigned?{players:s.players.map(p=>({...p,color:other(p.color)})),hints:{w:{limit:null,used:0,request:null},b:{limit:null,used:0,request:null}}}:{})}:{})},at);
 }
 export function projectRequest(s,q,at=Date.now()){return updated(s,{pending:q,clock:clockAt(s,at)},at);}
 export function projectReady(s,color,at=Date.now()){
  if(s.players.find(p=>p.color===color)?.ready)return s;
- const players=s.players.map(p=>p.color===color?{...p,ready:true}:p);return updated(s,{players,started:players.length===2&&players.every(p=>p.ready&&p.online)},at);
+ const players=s.players.map(p=>p.color===color?{...p,ready:true}:p),needsCache='prepared' in s&&(s.gameOptions?.hidden||s.gameOptions?.kind==='army');return updated(s,{players,started:players.length===2&&players.every(p=>p.ready&&p.online)&&(!needsCache||!!s.prepared)},at);
 }
 export function projectResponse(s,q,accept,color,at=Date.now()){
  if(s.pending?.id!==q.id)return s;
