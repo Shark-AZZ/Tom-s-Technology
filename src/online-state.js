@@ -64,6 +64,6 @@ export function projectResponse(s,q,accept,color,at=Date.now()){
  }
  // Hidden layouts and color exchanges must be supplied by the server. Closing
  // the request and displaying the accepted status is immediate; no ranks leak.
- return {...next,_awaitingReset:true,_onlineStatus:q.kind==='restart'?'已同意重来一局，正在开始新局':q.kind==='swap'?'已同意换色，正在开始新局':'已同意更换棋种，正在开始新局'};
+ return {...next,_awaitingReset:true,_onlineStatus:q.kind==='restart'?'已同意重来一局，正在开始新局':q.kind==='swap'?'已同意换边，正在开始新局':'已同意更换棋种，正在开始新局'};
 }
 export function projectResign(s,color,at=Date.now()){return updated(s,{result:concessionResult(color),pending:null,endedAt:(s.serverNow||at),clock:clockAt(s,at)},at);}
