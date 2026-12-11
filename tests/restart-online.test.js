@@ -26,8 +26,8 @@ test('compact updates reuse review frames instead of sending the entire replay a
  const dir=mkdtempSync(path.join(tmpdir(),'compact-online-')),app=createApp({dataDir:dir}),clients=[];await new Promise(r=>app.http.listen(0,'127.0.0.1',r));
  try{for(const token of ['c','d']){const s=io('http://127.0.0.1:'+app.http.address().port,{autoConnect:false,forceNew:true});clients.push(s);s.on('state',v=>s.state=v);s.on('identity',v=>s.color=v.color);s.connect();await new Promise(r=>s.on('connect',r));const joined=wait(s,()=>true);s.emit('join',{code:'8822',token:token.repeat(48),compact:true,gameOptions:{kind:'jungle'}});const first=await joined;s.initial=first;assert.ok(first.views);}
   const [a,b]=clients,ledger=createOnlineState();ledger.receive(a.initial);ledger.receive(a.state);a.on('state',s=>ledger.receive(s));await ack(a,'ready',{ready:true});await ack(b,'ready',{ready:true});
-  for(let i=0;i<8;i++){const r=app.rooms.get('8822'),actor=clients.find(s=>s.color===r.chess.turn()),move=r.chess.moves({verbose:true})[0];const reply=await ack(actor,'move',move);assert.equal(reply.ok,true);assert.equal(reply.state.views,null);}
-  assert.equal(ledger.value.views.length,9);assert.equal(ledger.value.views[8].history.length,8);assert.equal(ledger.value.views[0].history.length,0);
+  const allReceived=wait(a,s=>s.history.length===8);for(let i=0;i<8;i++){const r=app.rooms.get('8822'),actor=clients.find(s=>s.color===r.chess.turn()),move=r.chess.moves({verbose:true})[0];const reply=await ack(actor,'move',move);assert.equal(reply.ok,true);assert.equal(reply.state.views,null);}
+  await allReceived;assert.equal(ledger.value.views.length,9);assert.equal(ledger.value.views[8].history.length,8);assert.equal(ledger.value.views[0].history.length,0);
   const sync=wait(a,()=>true);a.emit('sync');assert.equal((await sync).views,null);
  }finally{clients.forEach(s=>s.disconnect());await app.close();rmSync(dir,{recursive:true,force:true});}
 });
