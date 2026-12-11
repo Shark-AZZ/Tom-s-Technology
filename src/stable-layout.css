@@ -1,5 +1,6 @@
 /* Dynamic text scrolls inside reserved slots; it never changes board geometry. */
 html{overflow-y:scroll;scrollbar-gutter:stable}
+.multi-piece.pending-piece{opacity:.65;filter:drop-shadow(0 0 4px var(--mint))}
 .game>.game-heading{height:48px;min-height:48px;max-height:48px;flex:none}
 .game-heading .status{height:32px;overflow:hidden}
 .game-heading .status-text{display:block;max-height:32px;overflow:auto!important;overscroll-behavior:contain;scrollbar-width:thin;line-height:16px}

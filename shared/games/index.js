@@ -32,6 +32,6 @@ function positionKey(g){return JSON.stringify([g.side,g.grid.map(p=>p?[p.color,p
 export class ChessGame extends Chess {
  constructor(options={},saved){super();this.kind='chess';this.hidden=false;this.width=this.height=8;if(saved)for(const a of saved.moves)this.move(a);}
  serialize(){return {moves:this.history({verbose:true}).map(({from,to,promotion})=>({from,to,promotion}))};}
- view(viewer,ply=this.history().length){const c=new Chess();for(const a of this.history({verbose:true}).slice(0,ply))c.move(a);return {kind:'chess',hidden:false,width:8,height:8,side:c.turn(),phase:'play',grid:c.board().flat().map(p=>p?{color:p.color,type:p.type,revealed:true}:null),history:c.history({verbose:true}),check:c.isCheck()};}
+ view(viewer,ply=this.history().length){const h=this.history({verbose:true}),c=ply===h.length?this:new Chess();if(c!==this)for(const a of h.slice(0,ply))c.move(a);return {kind:'chess',hidden:false,width:8,height:8,side:c.turn(),phase:'play',grid:c.board().flat().map(p=>p?{color:p.color,type:p.type,revealed:true}:null),history:c.history({verbose:true}),check:c.isCheck()};}
 }
 export function createGame(options={},saved){const s=settings(options);return s.kind==='chess'&&!s.hidden?new ChessGame(s,saved):new PositionGame(options,saved);}

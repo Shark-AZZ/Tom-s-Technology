@@ -7,6 +7,13 @@ export const headquarters=(x,y)=>(x===1||x===3)&&(y===0||y===11);
 const territory=(side,y)=>side==='w'?y>=6:y<=5;
 function allowed(p,i){const x=i%5,y=Math.floor(i/5);return territory(p.color,y)&&!camp(x,y)&&(p.type!=='f'||headquarters(x,y))&&(p.type!=='m'||(p.color==='w'?y>=10:y<=1))&&(p.type!=='z'||(p.color==='w'?y!==6:y!==5));}
 export function validSetup(g,side){return g.grid.every((p,i)=>!p||p.color!==side||allowed(p,i));}
+export function setFormation(g,side,formation){
+ if(g.phase!=='setup'||g.setupReady?.[side]||!Array.isArray(formation)||formation.length!==25)throw Error('当前不能更改布阵');
+ const grid=g.grid.slice(),positions=new Set(grid.flatMap((p,i)=>p?.color===side?[i]:[])),bags=new Map();
+ for(const p of grid)if(p?.color===side){if(!bags.has(p.type))bags.set(p.type,[]);bags.get(p.type).push(p);}
+ for(const row of formation){const i=locate(g,row?.to),p=bags.get(row?.type)?.pop();if(!positions.delete(i)||!p||!allowed(p,i))throw Error('布阵位置无效');grid[i]=p;}
+ if(positions.size)throw Error('布阵棋子不完整');g.grid=grid;
+}
 export function randomSetup(g,side,{used=new Set()}={}){const spots=g.grid.flatMap((p,i)=>p?.color===side?[i]:[]),pieces=spots.map(i=>g.grid[i]);for(let attempt=0;attempt<1000;attempt++){const slots=new Map(),remaining=new Set(spots);for(const type of ['f','m','z','rest']){const group=shuffle(pieces.filter(p=>type==='rest'?!['f','m','z'].includes(p.type):p.type===type));for(const p of group){const candidates=shuffle([...remaining].filter(i=>allowed(p,i)));if(!candidates.length)throw Error('布阵位置不足');const i=candidates[0];slots.set(i,p);remaining.delete(i);}}const key='army:'+side+':'+spots.map(i=>slots.get(i).type).join('');if(used.has(key))continue;used.add(key);spots.forEach(i=>g.grid[i]=slots.get(i));return;}throw Error('请重新生成布阵');}
 export function setup(g,options={}){
  g.grid=Array(60).fill(null);for(const side of ['w','b']){const positions=Array.from({length:60},(_,i)=>i).filter(i=>territory(side,Math.floor(i/5))&&!camp(i%5,Math.floor(i/5)));const bag=Object.entries(inventory).flatMap(([type,n])=>Array.from({length:n},()=>piece(side,type)));positions.forEach((i,j)=>g.grid[i]=bag[j]);if(!g.hidden)randomSetup(g,side,options);}

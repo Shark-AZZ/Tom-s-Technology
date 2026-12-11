@@ -1,0 +1,68 @@
+import {Chess} from 'chess.js';
+import {createGame} from '../shared/games/index.js';
+import {locate,other} from '../shared/games/common.js';
+import {pieceName} from '../shared/games/catalog.js';
+import {concessionResult} from '../server/result.js';
+
+// The authoritative state is never edited by a local action. Outstanding local
+// operations are reapplied over incoming snapshots until their acknowledgements.
+export function createOnlineState({now=Date.now}={}){
+ let base=null;const operations=new Map();
+ function receive(next){
+  if(!next)return false;
+  if(base?.code===next.code&&((next.createdAt||0)<(base.createdAt||0)||(next.createdAt===base.createdAt&&(next.revision||0)<(base.revision||0))))return false;
+  const same=base?.code===next.code&&base.createdAt===next.createdAt;
+  const views=next.views|| (same&&base.views?base.views.slice(0,next.history.length+1):null);
+  if(views&&next.view)views[next.history.length]=next.view;
+  base={...next,views,_receivedAt:now()};return true;
+ }
+ return {get confirmed(){return base;},get pending(){return operations.size>0;},get value(){let value=base;for(const project of operations.values())if(value)value=project(value);return value;},receive,
+  begin(id,project){operations.set(id,project);},patch(update){if(base)base=update(base);},finish(id,next){if(next)receive(next);operations.delete(id);},reset(next=null){operations.clear();base=null;if(next)receive(next);}};
+}
+function clockAt(s,at){const c=structuredClone(s.clock||{moveTimes:[],turnMs:0,totals:{w:0,b:0}});if(c.runningSince)c.turnMs+=Math.max(0,at-(s._receivedAt||at));c.runningSince=null;return c;}
+function updated(s,patch,at){return {...s,...patch,serverNow:(s.serverNow||at)+Math.max(0,at-(s._receivedAt||at)),_receivedAt:at};}
+function withView(s,view,patch,at){const history=view.history||s.history,views=s.views?s.views.slice(0,history.length+1):null;if(views)views[history.length]=view;return updated(s,{...patch,view,history,views},at);}
+export function projectMove(s,action,color,at=Date.now()){
+ const v=structuredClone(s.view),h=s.history,clock=clockAt(s,at);let entry,result=null;
+ if(v.kind==='chess'&&!v.hidden){
+  const c=new Chess(s.fen),m=c.move(action);entry={...m};v.grid=c.board().flat().map(p=>p?{color:p.color,type:p.type,revealed:true}:null);v.check=c.isCheck();
+  if(c.isCheckmate())result={winner:color,reason:'将死'};else if(c.isStalemate()||c.isInsufficientMaterial())result={winner:null,reason:c.isStalemate()?'逼和':'子力不足'};
+ }else{
+  v.check=false;
+  const from=locate(v,action.from),to=locate(v,action.to),p=v.grid[from],target=v.grid[to];let captured=target?.type,clash=false;
+  if(action.kind==='flip'){if(v.grid[to])v.grid[to]={...v.grid[to],pending:true};}
+  else if(action.kind==='place')v.grid[to]={color,type:'s',revealed:true};
+  else if(p?.type!=='?'&&target?.type!=='?'){
+   const game=createGame(s.gameOptions);Object.assign(game,{grid:v.grid,side:color,log:[],phase:'play',assigned:v.assigned});
+   const meta=game.engine.apply(game,action);v.grid=game.grid;game.side=other(color);v.check=!!game.engine.checked?.(game);captured=meta.taken?.type;clash=!!meta.clash;result=game.forcedResult||null;
+  }else{v.grid[from]=null;v.grid[to]={...p,pending:true};}
+  const name=action.kind==='flip'?'翻开棋子':action.kind==='place'?'落子':pieceName(v.kind,p?.type,color);
+  entry={...action,color,piece:p?.type,captured:captured==='?'?undefined:captured,clash,san:name+'（'+(action.from?action.from+' → ':'')+action.to+'）'};
+ }
+ v.side=other(color);v.history=[...h,entry];clock.moveTimes=[...(clock.moveTimes||[]),clock.turnMs];clock.turnMs=0;clock.activeColor=v.side;clock.runningSince=result?null:at;
+ return withView(s,v,{turn:v.side,check:!!v.check,result,endedAt:result?(s.serverNow||at):null,legal:[],clock,pending:null},at);
+}
+export function projectRequest(s,q,at=Date.now()){return updated(s,{pending:q,clock:clockAt(s,at)},at);}
+export function projectReady(s,color,at=Date.now()){
+ if(s.players.find(p=>p.color===color)?.ready)return s;
+ const players=s.players.map(p=>p.color===color?{...p,ready:true}:p);return updated(s,{players,started:players.length===2&&players.every(p=>p.ready&&p.online)},at);
+}
+export function projectResponse(s,q,accept,color,at=Date.now()){
+ if(s.pending?.id!==q.id)return s;
+ const clock=clockAt(s,at);clock.runningSince=s.started&&!s.result?at:null;
+ let next=updated(s,{pending:null,clock},at);
+ if(!accept)return next;
+ if(q.kind==='assist')return {...next,assist:false};
+ if(q.kind==='draw')return {...next,result:{winner:null,text:'和棋 · 双方同意'},endedAt:next.serverNow,clock:clockAt(s,at)};
+ if(q.kind==='undo'){
+  const ply=Math.max(0,s.history.length-q.count),view=s.views?.[ply];
+  if(view)return withView(next,structuredClone(view),{turn:view.side,check:!!view.check,result:null,endedAt:null,legal:[],clock:{...clockAt(s,at),moveTimes:s.clock.moveTimes.slice(0,ply),turnMs:0,runningSince:at}},at);
+  const c=new Chess();for(const m of s.history.slice(0,ply))c.move(m);
+  const v={...s.view,grid:c.board().flat().map(p=>p?{color:p.color,type:p.type,revealed:true}:null),side:c.turn(),history:s.history.slice(0,ply),check:c.isCheck()};
+  return withView(next,v,{turn:v.side,check:v.check,legal:[],clock:{...clockAt(s,at),moveTimes:s.clock.moveTimes.slice(0,ply),turnMs:0,runningSince:at}},at);
+ }
+ // Hidden layouts and color exchanges must be supplied by the server. Closing
+ // the request and displaying the accepted status is immediate; no ranks leak.
+ return {...next,_awaitingReset:true,_onlineStatus:q.kind==='restart'?'已同意重来一局，正在开始新局':q.kind==='swap'?'已同意换色，正在开始新局':'已同意更换棋种，正在开始新局'};
+}
+export function projectResign(s,color,at=Date.now()){return updated(s,{result:concessionResult(color),pending:null,endedAt:(s.serverNow||at),clock:clockAt(s,at)},at);}
