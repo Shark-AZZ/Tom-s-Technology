@@ -53,6 +53,7 @@ export function projectResponse(s,q,accept,color,at=Date.now()){
  let next=updated(s,{pending:null,clock},at);
  if(!accept)return next;
  if(q.kind==='assist')return {...next,assist:false};
+ if(q.kind==='pk')return {...next,pkReveal:!!q.enabled};
  if(q.kind==='draw')return {...next,result:{winner:null,text:'和棋 · 双方同意'},endedAt:next.serverNow,clock:clockAt(s,at)};
  if(q.kind==='undo'){
   const ply=Math.max(0,s.history.length-q.count),view=s.views?.[ply];
