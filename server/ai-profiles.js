@@ -2,7 +2,7 @@ export const profiles={
  easy:{label:'简单',style:'轻松陪练',depth:2,time:100,pv:8,loss:400,bestChance:.12},
  normal:{label:'正常',style:'初级棋友',depth:5,time:240,pv:6,loss:150,bestChance:.45},
  hard:{label:'困难',style:'战术进攻',depth:22,time:1050,pv:4,loss:30,bestChance:1},
- maximum:{label:'满级',style:'快速深算',depth:null,time:2200,pv:1,hash:64,loss:0,bestChance:1}
+ maximum:{label:'满级',style:'快速深算',depth:null,time:2400,pv:1,hash:64,loss:0,bestChance:1}
 };
 export const strongestLevel='maximum';
 export function profileFor(level){return profiles[level]||profiles.normal;}
