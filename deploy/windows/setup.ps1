@@ -1,4 +1,4 @@
-param([string]$Destination='E:\ChessServer')
+param([string]$Destination='E:\BoardGamesNext\app')
 $ErrorActionPreference='Stop'
 $sourceRoot=(Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 if (!(Get-Command node -ErrorAction SilentlyContinue)) { throw 'Install Node.js 22.12 or later: https://nodejs.org' }
@@ -21,7 +21,7 @@ Copy-Item -LiteralPath (Join-Path $sourceRoot 'package.json'),(Join-Path $source
 foreach($name in @('data','logs','tools')) { New-Item -ItemType Directory -Path (Join-Path $Destination $name) -Force | Out-Null }
 $envFile=Join-Path $Destination 'runtime.env'
 if (!(Test-Path -LiteralPath $envFile)) {
-  @('PORT=31880',"DATA_DIR=$($resolvedDestination.Replace('\','/'))/data",'ALLOWED_ORIGINS=https://shark-azz.github.io') | Set-Content -LiteralPath $envFile -Encoding utf8
+  @('PORT=42880',"DATA_DIR=$($resolvedDestination.Replace('\','/'))/data",'ALLOWED_ORIGINS=https://shark-azz.github.io') | Set-Content -LiteralPath $envFile -Encoding utf8
 }
 Copy-Item -Path (Join-Path $sourceRoot 'deploy\windows\*.cmd') -Destination $Destination -Force
 $tunnelTool=Join-Path $Destination 'tools\cloudflared.exe'

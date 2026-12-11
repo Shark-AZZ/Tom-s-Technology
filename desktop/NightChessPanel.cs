@@ -10,7 +10,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 
 public sealed class NightChessPanel : Form {
- readonly string root; readonly string endpoint="http://127.0.0.1:31881";
+ readonly string root; readonly string endpoint="http://127.0.0.1:42881";
  readonly JavaScriptSerializer json=new JavaScriptSerializer();
  readonly Color background=Color.FromArgb(16,30,36),card=Color.FromArgb(27,48,57),mint=Color.FromArgb(143,228,187),muted=Color.FromArgb(151,177,184);
  readonly Label discoveryStatus=new Label();
@@ -32,7 +32,7 @@ public sealed class NightChessPanel : Form {
   modes.SelectedIndexChanged+=(s,e)=>settingsDirty=true;
   services.Controls.Add(LabelAt("外部 HTTPS 地址",22,201,140));Input(externalLink,services,170,195,540,false);externalLink.TextChanged+=(s,e)=>{if(externalLink.Focused)settingsDirty=true;};Button(services,"应用方式",732,194,130,async()=>await SaveMode());
   services.Controls.Add(LabelAt("当前公网后端",22,249,140));Input(publicLink,services,170,243,540,true);Button(services,"复制地址",732,242,130,()=>Copy(publicLink.Text));
-  var help=Title("其他穿透软件：HTTP 目标 127.0.0.1:31880，启用 WebSocket。管理端口 31881 仅供本机。",10,27);help.SetBounds(22,292,860,27);services.Controls.Add(help);
+  var help=Title("其他穿透软件：HTTP 目标 127.0.0.1:42880，启用 WebSocket。管理端口 42881 仅供本机。",10,27);help.SetBounds(22,292,860,27);services.Controls.Add(help);
   var check=Card("自检与修复",260);page.Controls.Add(check);
   Button(check,"端口自检",22,51,125,async()=>await PortCheck(false));Button(check,"运行自检",159,51,125,async()=>await Action("self-check"));Button(check,"自检并重连",296,51,160,async()=>await Repair());Button(check,"释放夜棋端口",468,51,165,async()=>await PortCheck(true));
   recovery.Text="故障自动重连";recovery.Checked=true;recovery.SetBounds(654,54,210,28);check.Controls.Add(recovery);recovery.CheckedChanged+=async(a,b)=>{if(!updatingRecovery&&recovery.Focused)try{await Request("/api/action",new{action="configure-recovery",enabled=recovery.Checked});}catch(Exception ex){feedback.Text=ex.Message;}};
@@ -69,7 +69,7 @@ public sealed class NightChessPanel : Form {
  async Task EnsureManager(){
   try{var existing=await Request("/api/status",null);if(Value(existing,"service")=="night-chess-panel"){portsReleased=false;feedback.Text="已连接正在运行的本机服务";return;}}catch{}
   try{
-   var portReport=await ReadPorts(false);foreach(var entry in (System.Collections.IEnumerable)portReport["ports"]){var portEntry=(Dictionary<string,object>)entry;if(Value(portEntry,"port")=="31881"&&Value(portEntry,"state")=="listening")throw new Exception("31881 被 "+Value(portEntry,"name")+"（PID "+Value(portEntry,"pid")+"）占用，请先查看端口自检。");}
+   var portReport=await ReadPorts(false);foreach(var entry in (System.Collections.IEnumerable)portReport["ports"]){var portEntry=(Dictionary<string,object>)entry;if(Value(portEntry,"port")=="42881"&&Value(portEntry,"state")=="listening")throw new Exception("42881 被 "+Value(portEntry,"name")+"（PID "+Value(portEntry,"pid")+"）占用，请先查看端口自检。");}
    string node=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"nodejs","node.exe");if(!File.Exists(node))node="node.exe";
    var start=new ProcessStartInfo(node,"\""+Path.Combine(root,"admin","index.js")+"\""){WorkingDirectory=root,UseShellExecute=false,CreateNoWindow=true,WindowStyle=ProcessWindowStyle.Hidden};start.EnvironmentVariables["NIGHT_AUTO_START"]="1";start.EnvironmentVariables["NIGHT_AUTO_TUNNEL"]="1";manager=Process.Start(start);
    for(int i=0;i<30;i++){await Task.Delay(200);try{await Request("/api/status",null);portsReleased=false;feedback.Text="本机程序已启动";return;}catch{}}

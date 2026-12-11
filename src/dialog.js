@@ -1,6 +1,7 @@
 // A persistent dialog and scroll lock avoid Safari restoring focus to an input
 // below the board when its virtual keyboard closes.
 let savedScroll=null,restoreUntil=0;
+export function resetDialogScrollRestore(){restoreUntil=0;savedScroll=null;}
 function restoreScroll(){if(Date.now()<restoreUntil&&savedScroll&&!document.querySelector('#dialog')?.hasAttribute('open'))window.scrollTo(savedScroll.x,savedScroll.y);}
 window.visualViewport?.addEventListener('resize',restoreScroll);
 function updateDialogViewport(){const viewport=window.visualViewport;document.documentElement.style.setProperty('--dialog-viewport-height',`${viewport?.height||window.innerHeight}px`);document.documentElement.style.setProperty('--dialog-viewport-top',`${viewport?.offsetTop||0}px`);}

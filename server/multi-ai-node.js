@@ -1,0 +1,2 @@
+import {Worker} from 'node:worker_threads';
+export function analyzeMultiNode(view,level){return new Promise((resolve,reject)=>{const worker=new Worker(new URL('./multi-worker-node.js',import.meta.url),{workerData:{view,level}}),timer=setTimeout(()=>{worker.terminate();reject(Error('分析超时，请重试'));},12000);worker.once('message',r=>{clearTimeout(timer);worker.terminate();r.ok?resolve(r):reject(Error(r.message));});worker.once('error',e=>{clearTimeout(timer);reject(e);});});}

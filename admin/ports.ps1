@@ -4,18 +4,18 @@ $ErrorActionPreference='Stop'
 $appRoot=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 function IsNightProcess($item,[int]$portNumber) {
  if (!$item -or $item.Name -notmatch '^node(\.exe)?$') { return $false }
- $entry=Join-Path $appRoot $(if($portNumber -eq 31880){'server\index.js'}else{'admin\index.js'})
+ $entry=Join-Path $appRoot $(if($portNumber -eq 42880){'server\index.js'}else{'admin\index.js'})
  $pattern='(^|[\s"])'+[regex]::Escape($entry)+'($|[\s"])'
  return [bool]($item.CommandLine.Replace('/','\') -match $pattern)
 }
-$connections=@(Get-NetTCPConnection -State Listen -ErrorAction Stop | Where-Object {$_.LocalPort -in @(31880,31881)})
+$connections=@(Get-NetTCPConnection -State Listen -ErrorAction Stop | Where-Object {$_.LocalPort -in @(42880,42881)})
 $ports=@();$released=@();$blocked=@()
-foreach($number in @(31880,31881)) {
+foreach($number in @(42880,42881)) {
  $rows=@($connections | Where-Object {$_.LocalPort -eq $number})
  foreach($owner in @($rows | Select-Object -ExpandProperty OwningProcess -Unique)) {
   $item=Get-CimInstance Win32_Process -Filter "ProcessId=$owner" -ErrorAction SilentlyContinue
   $owned=IsNightProcess $item $number
-  if($Mode -eq 'Release' -and (!$GameOnly -or $number -eq 31880)) {
+  if($Mode -eq 'Release' -and (!$GameOnly -or $number -eq 42880)) {
    if($owned -and $owner -ne $PID) {
     # Re-read identity immediately before terminating: a recycled PID must never
     # let the panel terminate an unrelated application.

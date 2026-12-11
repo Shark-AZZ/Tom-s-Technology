@@ -1,0 +1,2 @@
+import {io} from 'socket.io-client';
+export function probeMultiConnection(origin){return new Promise(resolve=>{const socket=io(origin,{autoConnect:false,forceNew:true,reconnection:false,transports:['websocket','polling'],tryAllTransports:true,timeout:3500}),timer=setTimeout(()=>finish(false),4500);function finish(ok){clearTimeout(timer);socket.removeAllListeners();socket.disconnect();resolve(ok);}socket.on('server-info',data=>finish(data.service==='night-chess'&&data.capabilities?.includes('multi-games')));socket.on('connect_error',()=>finish(false));socket.connect();});}

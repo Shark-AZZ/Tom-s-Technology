@@ -1,4 +1,4 @@
-param([string]$Output='E:\ChessServer\NightChessPanel.exe')
+param([string]$Output='E:\BoardGamesNext\app\NightChessPanel.exe')
 $ErrorActionPreference='Stop'
 $compiler=Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 if (!(Test-Path -LiteralPath $compiler)) { throw 'Windows .NET Framework 4.x compiler is required' }

@@ -5,7 +5,7 @@ export function createMaintenance(h){
   try{
    let ports=await h.ports();for(const line of h.portLines(ports))item('端口',true,line);
    let healthy=await h.local();
-   if(repair&&!healthy){await h.stopService();await h.release();ports=await h.ports();const occupied=ports.ports?.find(p=>p.port===31880&&p.state==='listening');healthy=await h.local();if(occupied&&!healthy)throw Error(`31880 被 ${occupied.name||'其他程序'} 占用，未强制关闭`);if(!healthy)h.startService();for(let i=0;i<30&&!healthy;i++){await h.delay(250);healthy=await h.local();}}
+   if(repair&&!healthy){await h.stopService();await h.release();ports=await h.ports();const occupied=ports.ports?.find(p=>p.port===(h.gamePort||31880)&&p.state==='listening');healthy=await h.local();if(occupied&&!healthy)throw Error(`${h.gamePort||31880} 被 ${occupied.name||'其他程序'} 占用，未强制关闭`);if(!healthy)h.startService();for(let i=0;i<30&&!healthy;i++){await h.delay(250);healthy=await h.local();}}
    if(repair&&healthy){const current=await h.ports();items=items.filter(x=>x.label!=='端口');for(const line of h.portLines(current))item('端口',true,line);}
    item('棋局服务',healthy,healthy?'本地服务正常':'本地服务不可用');if(!healthy)throw Error('请检查端口占用或启动棋局服务');
    const mode=h.mode();if(mode==='lan'){item('公网通道',true,'当前仅本机与局域网');summary='自检完成 · 本地服务正常';return;}

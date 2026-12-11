@@ -10,3 +10,5 @@ desktop-tools/
 *.exe
 
 public/engine/
+runtime.env
+panel-config.json

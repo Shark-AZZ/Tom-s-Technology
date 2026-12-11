@@ -1,10 +1,10 @@
 {
   "relay": "https://ntfy.sh",
-  "topic": "night-chess-d66a8df5624f55c5df658bee983dc4a9",
+  "topic": "night-chess-c51f08cf29778ce9faacb8bbcc527756",
   "publicKey": {
     "kty": "EC",
-    "x": "pSXGhdgiK4NLWIHO_YPcwa0aVUbiLey3GmToC84Qp24",
-    "y": "15yo66N2ID8zRl_KMUgx445Hqj0Ahq-KVEYiMmaU9qs",
+    "x": "MDUf33pQjG82Kxs8zB50v-fl6o9PGJLbUNJDqtOSUDs",
+    "y": "nnqF9satBQ1_M3bcXJAbdHvU9wF15q87Nwwot3hlnxY",
     "crv": "P-256"
   }
 }
