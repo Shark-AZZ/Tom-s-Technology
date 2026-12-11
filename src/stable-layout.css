@@ -1,0 +1,32 @@
+/* Dynamic text scrolls inside reserved slots; it never changes board geometry. */
+html{overflow-y:scroll;scrollbar-gutter:stable}
+.game>.game-heading{height:48px;min-height:48px;max-height:48px;flex:none}
+.game-heading .status{height:32px;overflow:hidden}
+.game-heading .status-text{display:block;max-height:32px;overflow:auto!important;overscroll-behavior:contain;scrollbar-width:thin;line-height:16px}
+.game-heading .mode-chip{max-width:48%;overflow:hidden;text-overflow:ellipsis}
+.mode-chip [data-total-clock]{display:inline-block;min-width:7ch;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.game>.player:not(.battle-player){height:90px;min-height:90px;max-height:90px;flex:none;overflow:visible;box-sizing:border-box}
+.game>.player:not(.battle-player) .player-info{min-width:0;height:68px;flex:1;overflow:hidden}
+.game>.player:not(.battle-player) .player-info strong{display:block;height:20px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.game>.player:not(.battle-player) .taken{height:48px;min-height:48px;max-height:48px;align-items:flex-start;overflow:hidden}
+.game>.player:not(.battle-player) .taken .player-hint{display:block;flex:1;min-width:0;height:48px;max-height:48px;overflow:auto!important;line-height:16px!important;white-space:normal;overscroll-behavior:contain;scrollbar-width:thin}
+.game .player-clock{display:inline-block;width:7ch;min-width:7ch;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+.game>.battle-player{height:132px;min-height:132px;max-height:132px;grid-template-rows:1fr 1fr;box-sizing:border-box;flex:none}
+.game>.battle-player .battle-analysis{height:114px;min-height:114px;max-height:114px;display:grid;grid-template-rows:repeat(3,minmax(0,1fr));gap:4px;overflow:hidden}
+.game>.battle-player .battle-analysis small{height:100%;min-height:0;overflow:auto;white-space:normal;line-height:16px;overscroll-behavior:contain;scrollbar-width:thin}
+.game>.battle-player .player-info{max-height:51px;overflow:hidden}
+.game>.battle-player .player-info strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.game>.battle-player .ai-source-label{height:32px;line-height:16px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.game>.board-shell{flex:none}
+@media(max-width:760px){
+ .game>.game-heading{height:48px;min-height:48px;max-height:48px}
+ .game>.player:not(.battle-player){height:90px;min-height:90px;max-height:90px}
+ .game>.battle-player{height:136px;min-height:136px;max-height:136px}
+ .game>.battle-player .battle-analysis{height:120px;min-height:120px;max-height:120px}
+ .game>.battle-player .battle-analysis small{line-height:16px}
+ .game>.player:not(.battle-player) .player-metrics{width:114px;min-width:114px;max-width:114px;flex-wrap:wrap;justify-content:flex-end;gap:3px 5px}
+ .game>.player:not(.battle-player) .player-metrics .badge{height:24px;line-height:14px}
+ .multi-board.kind-army,.multi-board.kind-jungle,.multi-board.kids-board{max-height:calc(100svh - 270px)}
+ .duel-mode .multi-board,.duel-mode .kids-board{max-height:calc(100svh - 355px)}
+}
+@media(prefers-reduced-motion:reduce){.game-heading,.player,.board-shell{transition:none}}

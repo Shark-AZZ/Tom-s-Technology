@@ -6,6 +6,15 @@ export const profiles={
 };
 export const strongestLevel='maximum';
 export function profileFor(level){return profiles[level]||profiles.normal;}
+// Built-in opponents use real engine strength limits. Analysis and external AI
+// references retain the unrestricted profiles above.
+export const builtinProfiles={
+ easy:{...profiles.easy,depth:3,time:140,pv:1,skill:0},
+ normal:{...profiles.normal,depth:7,time:360,pv:1,skill:4},
+ hard:{...profiles.hard,depth:16,time:950,pv:1,skill:13},
+ maximum:{...profiles.maximum,skill:20}
+};
+export function builtinProfileFor(level){return builtinProfiles[level]||builtinProfiles.normal;}
 export function uciMove(move){return move.from+move.to+(move.promotion||'');}
 export function moveFromUci(uci){return {from:uci.slice(0,2),to:uci.slice(2,4),...(uci[4]?{promotion:uci[4]}:{})};}
 export function valueOf(row){return row.mate!=null?(row.mate>0?100000-Math.abs(row.mate): -100000+Math.abs(row.mate)):row.cp;}

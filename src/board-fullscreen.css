@@ -1,0 +1,82 @@
+.fullscreen-button{display:grid;place-items:center;width:28px;height:28px;flex:0 0 28px;padding:5px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--muted)}
+.fullscreen-button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.fullscreen-button:hover{color:var(--mint);background:#80bfa51a}
+.board-fullscreen{overflow:hidden;scrollbar-gutter:auto;--focus-bg:#101c22;--focus-card:#1b3035e8}
+.board-fullscreen[data-theme=light]{--focus-bg:#f6f8fa;--focus-card:#f4f8f6ed}
+.board-fullscreen body{overflow:hidden;overscroll-behavior:none}
+.board-fullscreen #app>header,.board-fullscreen main>aside{display:none}
+.board-fullscreen main{display:block;padding:0!important;margin:0;max-width:none}
+.board-fullscreen .game{position:fixed;inset:0;z-index:100;background:var(--focus-bg);width:100%;height:100vh;height:100dvh;max-width:none;display:grid;grid-template-rows:40px 48px minmax(0,1fr) 48px 60px;gap:4px;padding: max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));overflow:hidden;--focus-reserved:240px}
+.board-fullscreen .game>.game-heading{grid-row:1;height:40px;min-height:40px;max-height:40px;margin:0;padding:4px 8px;border-radius:10px;background:var(--focus-card);z-index:12}
+.board-fullscreen .game>.player{grid-row:2;height:48px;min-height:48px;max-height:48px;width:min(100%,680px);justify-self:center;padding:4px 8px!important;border:1px solid var(--line);border-radius:10px;background:var(--focus-card);z-index:10;box-shadow:0 3px 12px #0001}
+.board-fullscreen .game>.board-shell~.player{grid-row:4}
+.board-fullscreen .game>.player:not(.battle-player) .player-info{height:36px}
+.board-fullscreen .game>.player:not(.battle-player) .player-info strong{height:16px;line-height:16px;font-size:11px}
+.board-fullscreen .game>.player:not(.battle-player) .taken{height:20px;min-height:20px;max-height:20px}
+.board-fullscreen .game>.player:not(.battle-player) .taken .player-hint{height:20px;max-height:20px;line-height:18px!important;font-size:11px!important;white-space:nowrap;overflow:auto!important}
+.board-fullscreen .game .avatar{width:32px;height:32px;border-radius:9px}
+.board-fullscreen .game .player-metrics{width:auto!important;min-width:0!important;max-width:none!important;flex-wrap:nowrap!important;gap:5px}
+.board-fullscreen .game .player-clock{font-size:12px;letter-spacing:0}
+.board-fullscreen .game .badge{display:none}
+.board-fullscreen .game .hint-bulb{min-height:32px;height:32px}
+.board-fullscreen .game>.board-shell{grid-row:3;align-self:center;justify-self:center;width:min(100%,calc((100vh - var(--focus-reserved)) * var(--board-ratio) + 12px))!important;width:min(100%,calc((100dvh - var(--focus-reserved)) * var(--board-ratio) + 12px))!important;min-width:0;max-width:none;max-height:none;margin:0!important;padding:5px!important}
+.board-fullscreen .game .multi-board{max-height:none!important;min-height:0}
+.board-fullscreen .game>.game-controls{grid-row:5;margin:0;width:min(100%,680px);justify-self:center;align-self:stretch;background:var(--focus-card);z-index:15;padding:3px;border-radius:11px}
+.board-fullscreen .game-controls>button,.board-fullscreen .more-wrap>button{padding:4px 0;font-size:21px;gap:1px}
+.board-fullscreen .game-controls span{font-size:10px;line-height:16px}
+.board-fullscreen .dropdown{max-height:min(480px,65dvh);box-shadow:0 8px 30px #0003}
+.board-fullscreen .game>.setup-tools{position:static;grid-row:4;align-self:center;justify-self:center;z-index:18;background:var(--focus-card);padding:6px;border-radius:10px;white-space:nowrap;width:max-content;max-width:95%;margin:0;flex-wrap:nowrap;font-size:10px}
+.board-fullscreen .game:has(>.setup-tools){grid-template-rows:40px 48px minmax(0,1fr) 48px 48px 60px;--focus-reserved:292px}
+.board-fullscreen .game:has(>.setup-tools)>.board-shell~.player{grid-row:5}
+.board-fullscreen .game:has(>.setup-tools)>.game-controls{grid-row:6}
+.board-fullscreen .setup-tools button{height:34px;min-height:34px;padding:6px!important;font-size:11px}
+.board-fullscreen .setup-tools strong{line-height:14px}
+.board-fullscreen .game>.back-live{position:absolute;bottom:70px;left:50%;translate:-50% 0;z-index:18;width:max-content;max-width:85%;padding:8px 12px;font-size:11px}
+.board-fullscreen .game>.battle-player{grid-template-columns:32px minmax(70px,.6fr) minmax(0,1.8fr);grid-template-rows:1fr 1fr;gap:0 6px}
+.board-fullscreen .game>.battle-player .player-info{max-height:22px;align-self:center}
+.board-fullscreen .game>.battle-player .player-info strong{display:none}
+.board-fullscreen .game>.battle-player .ai-source-label{height:20px;font-size:10px;line-height:20px;white-space:nowrap;overflow:auto}
+.board-fullscreen .game>.battle-player .battle-analysis{height:38px;min-height:38px;max-height:38px;padding:0;gap:0;grid-template-rows:repeat(3,minmax(0,1fr))}
+.board-fullscreen .game>.battle-player .battle-analysis small{font-size:9px;line-height:12px;white-space:nowrap;overflow:auto}
+.board-fullscreen .duel-mode{grid-template-rows:40px 54px 48px minmax(0,1fr) 48px 54px;--focus-reserved:294px}
+.board-fullscreen .duel-mode>.game-controls.duel-top{grid-row:2;rotate:180deg}
+.board-fullscreen .duel-mode>.player.duel-top{grid-row:3;rotate:180deg}
+.board-fullscreen .duel-mode>.board-shell{grid-row:4}
+.board-fullscreen .duel-mode>.board-shell~.player{grid-row:5}
+.board-fullscreen .duel-mode>.game-controls:not(.duel-top){grid-row:6}
+.board-fullscreen .duel-mode:has(>.setup-tools){grid-template-rows:40px 54px 48px minmax(0,1fr) 48px 48px 54px;--focus-reserved:346px}
+.board-fullscreen .duel-mode:has(>.setup-tools)>.game-controls.duel-top{grid-row:2}
+.board-fullscreen .duel-mode:has(>.setup-tools)>.setup-tools{grid-row:5}
+.board-fullscreen .duel-mode:has(>.setup-tools)>.board-shell~.player{grid-row:6}
+.board-fullscreen .duel-mode:has(>.setup-tools)>.game-controls:not(.duel-top){grid-row:7}
+.board-fullscreen #toast{z-index:150}
+.board-fullscreen .multi-board.kind-army:not(.kids-board){aspect-ratio:5/9!important}
+@media(orientation:landscape) and (min-aspect-ratio:4/3){
+ .board-fullscreen .game{grid-template-rows:36px minmax(0,1fr) 52px;--focus-reserved:126px}
+ .board-fullscreen .game>.game-heading{height:36px;min-height:36px;max-height:36px}
+ .board-fullscreen .game>.board-shell{grid-row:2;max-width:56vw}
+ .board-fullscreen .game>.game-controls{grid-row:3;width:min(56%,680px)}
+ .board-fullscreen .game>.player,.board-fullscreen .game>.board-shell~.player{grid-area:auto!important;position:absolute;top:56px;left:8px;width:20vw;height:110px;min-height:110px;max-height:110px;display:flex;flex-wrap:wrap;align-content:center;gap:5px}
+ .board-fullscreen .game>.board-shell~.player{left:auto;right:8px}
+ .board-fullscreen .game>.player .player-info{flex-basis:calc(100% - 40px)}
+ .board-fullscreen .game>.player .player-metrics{margin-left:auto}
+ .board-fullscreen .game>.battle-player .battle-analysis{width:100%;flex-basis:100%;height:44px;min-height:44px;max-height:44px}
+ .board-fullscreen .duel-mode{grid-template-rows:36px 48px minmax(0,1fr) 48px;--focus-reserved:164px}
+ .board-fullscreen .duel-mode>.board-shell{grid-row:3}
+ .board-fullscreen .duel-mode>.game-controls.duel-top{grid-row:2}
+ .board-fullscreen .duel-mode>.game-controls:not(.duel-top){grid-row:4}
+ .board-fullscreen .game:has(>.setup-tools){grid-template-rows:36px minmax(0,1fr) 52px;--focus-reserved:126px}
+ .board-fullscreen .game:has(>.setup-tools)>.board-shell{grid-row:2}
+ .board-fullscreen .game:has(>.setup-tools)>.game-controls{grid-row:3}
+ .board-fullscreen .duel-mode:has(>.setup-tools){grid-template-rows:36px 48px minmax(0,1fr) 48px;--focus-reserved:164px}
+ .board-fullscreen .duel-mode:has(>.setup-tools)>.board-shell{grid-row:3}
+ .board-fullscreen .duel-mode:has(>.setup-tools)>.game-controls.duel-top{grid-row:2}
+ .board-fullscreen .duel-mode:has(>.setup-tools)>.game-controls:not(.duel-top){grid-row:4}
+ .board-fullscreen .game>.setup-tools{grid-area:auto!important;position:absolute;left:auto;right:8px;bottom:8px;width:20vw;max-width:none;display:grid;white-space:normal}
+}
+/* Fit the actual grid space, including safe areas and both opposing toolbars. */
+@supports(width:1cqh){
+ .board-fullscreen .game>.board-shell{width:100%!important;height:100%;align-self:stretch;display:grid;place-items:center;container-type:size;padding:0!important;border:0}
+ .board-fullscreen .game .multi-board{width:min(calc(100cqw - 2px),calc((100cqh - 2px) * var(--board-ratio)));border:1px solid #71898b55;border-radius:6px}
+ [data-theme=light].board-fullscreen .game .multi-board{border-color:#aab9bd88}
+}
