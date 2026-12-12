@@ -1,0 +1,13 @@
+.avatar[data-piece-color=red]{--avatar-bg1:#805f64;--avatar-bg2:#59424a;--avatar-edge:#c29498;--avatar-ink:#efc1c0}
+.avatar[data-piece-color=blue]{--avatar-bg1:#6b8092;--avatar-bg2:#4c6072;--avatar-edge:#9baebe;--avatar-ink:#d4dfe9}
+.avatar[data-piece-color=white]{--avatar-bg1:#e4edf0;--avatar-bg2:#bdced7;--avatar-edge:#e4edf1;--avatar-ink:#526e7e;--avatar-stone:#f7fbfc;--avatar-stone-edge:#8ca4b1;--avatar-glint:#fff}
+.avatar[data-piece-color=black]{--avatar-bg1:#2b3b48;--avatar-bg2:#15222d;--avatar-edge:#63798a;--avatar-ink:#b5c7d3;--avatar-stone:#14212c;--avatar-stone-edge:#6e8697;--avatar-glint:#8b9ea9}
+.avatar[data-piece-color]{background:linear-gradient(145deg,var(--avatar-bg1),var(--avatar-bg2))!important;border:2px solid var(--avatar-edge)!important;box-shadow:inset 0 1px 0 #ffffff16,0 2px 5px #0002!important}
+.avatar[data-piece-color] .game-emblem{stroke:var(--avatar-ink);color:var(--avatar-ink)}
+.avatar[data-piece-color] .avatar-grid{opacity:.28;stroke-width:1.4}
+.avatar[data-piece-color] .avatar-stone{fill:var(--avatar-stone);stroke:var(--avatar-stone-edge);stroke-width:1.8}
+.avatar[data-piece-color] .avatar-stone-glint{stroke:var(--avatar-glint);stroke-width:2.4;opacity:.7}
+[data-theme=light] .avatar[data-piece-color=red]{--avatar-bg1:#f4e2df;--avatar-bg2:#e6c9c7;--avatar-edge:#c49a9c;--avatar-ink:#9e686e}
+[data-theme=light] .avatar[data-piece-color=blue]{--avatar-bg1:#e6edf3;--avatar-bg2:#cbd7e1;--avatar-edge:#a0b2c1;--avatar-ink:#657e93}
+[data-theme=light] .avatar[data-piece-color=white]{--avatar-bg1:#fff;--avatar-bg2:#e6eef1;--avatar-edge:#a4b8c4;--avatar-ink:#4d6a7d}
+[data-theme=light] .avatar[data-piece-color=black]{--avatar-bg1:#526775;--avatar-bg2:#344856;--avatar-edge:#7e929f;--avatar-ink:#d9e4ea}
