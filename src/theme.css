@@ -1,5 +1,5 @@
 /* One theme covers the document, including dialogs outside #app. */
-:root[data-theme="light"]{color-scheme:light;color:#233941;background:#f6f8fa;--muted:#60757e;--mint:#197758;--line:#d5e0e5;--hint-arrow:#197d60;--white-arrow:#2678ae;--black-arrow:#a96522}
+:root[data-theme="light"]{color-scheme:only light;color:#233941;background:#f6f8fa;--muted:#60757e;--mint:#197758;--line:#d5e0e5;--hint-arrow:#197d60;--white-arrow:#2678ae;--black-arrow:#a96522}
 :root[data-theme="light"] body{background:radial-gradient(ellipse at 10% 0%,#d8eee888,transparent 55%)}
 :root[data-theme="light"] .brand-mark{background:#e1f3e9;border-color:#aacdbb}
 :root[data-theme="light"] .icon-btn{background:#e6edef}

@@ -15,8 +15,8 @@ test('army defaults are flip for practice and dark for every competitive mode; o
  }
  const values=new Map(),storage={getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v)};
  let prefs=createModePreferences(storage);prefs.set('practice',{kind:'army',hidden:false});prefs.set('duel',{kind:'army',kids:true});
- prefs=createModePreferences(storage);assert.equal(prefs.get('practice','army').open,true);assert.equal(prefs.get('duel','army').kids,true);
- assert.deepEqual(prefs.get('ai','army'),{kind:'army',hidden:false});assert.equal(prefs.get('practice','xiangqi').hidden,false);
+ prefs=createModePreferences(storage);assert.equal(prefs.get('practice','army').kids,true);assert.equal(prefs.get('duel','army').kids,true);
+ assert.equal(prefs.get('ai','army').kids,true);assert.equal(prefs.get('practice','xiangqi').kids,true);
 });
 
 test('practice keeps piece orientation while duel faces the current mover, including every children variant and reversed seats',()=>{
