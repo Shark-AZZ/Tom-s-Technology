@@ -27,7 +27,7 @@ html{overflow-y:scroll;scrollbar-gutter:stable}
  .game>.battle-player .battle-analysis small{line-height:16px}
  .game>.player:not(.battle-player) .player-metrics{width:114px;min-width:114px;max-width:114px;flex-wrap:wrap;justify-content:flex-end;gap:3px 5px}
  .game>.player:not(.battle-player) .player-metrics .badge{height:24px;line-height:14px}
- .multi-board.kind-army,.multi-board.kind-jungle,.multi-board.kids-board{max-height:calc(100svh - 270px)}
- .duel-mode .multi-board,.duel-mode .kids-board{max-height:calc(100svh - 355px)}
+ .multi-board.kind-army,.multi-board.kind-jungle,.multi-board.kids-board{max-height:calc(var(--board-stable-height,100svh) - 270px)}
+ .duel-mode .multi-board,.duel-mode .kids-board{max-height:calc(var(--board-stable-height,100svh) - 355px)}
 }
 @media(prefers-reduced-motion:reduce){.game-heading,.player,.board-shell{transition:none}}

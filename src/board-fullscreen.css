@@ -6,7 +6,7 @@
 .board-fullscreen body{overflow:hidden;overscroll-behavior:none}
 .board-fullscreen #app>header,.board-fullscreen main>aside{display:none}
 .board-fullscreen main{display:block;padding:0!important;margin:0;max-width:none}
-.board-fullscreen .game{position:fixed;inset:0;z-index:100;background:var(--focus-bg);width:100%;height:100vh;height:100dvh;max-width:none;display:grid;grid-template-rows:40px 48px minmax(0,1fr) 48px 60px;gap:4px;padding: max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));overflow:hidden;--focus-reserved:240px}
+.board-fullscreen .game{position:fixed;inset:0;z-index:100;background:var(--focus-bg);width:100%;height:var(--board-stable-height,100svh);max-width:none;display:grid;grid-template-rows:40px 48px minmax(0,1fr) 48px 60px;gap:4px;padding: max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));overflow:hidden;--focus-reserved:240px}
 .board-fullscreen .game>.game-heading{grid-row:1;height:40px;min-height:40px;max-height:40px;margin:0;padding:4px 8px;border-radius:10px;background:var(--focus-card);z-index:12}
 .board-fullscreen .game>.player{grid-row:2;height:48px;min-height:48px;max-height:48px;width:min(100%,680px);justify-self:center;padding:4px 8px!important;border:1px solid var(--line);border-radius:10px;background:var(--focus-card);z-index:10;box-shadow:0 3px 12px #0001}
 .board-fullscreen .game>.board-shell~.player{grid-row:4}
@@ -19,7 +19,7 @@
 .board-fullscreen .game .player-clock{font-size:12px;letter-spacing:0}
 .board-fullscreen .game .badge{display:none}
 .board-fullscreen .game .hint-bulb{min-height:32px;height:32px}
-.board-fullscreen .game>.board-shell{grid-row:3;align-self:center;justify-self:center;width:min(100%,calc((100vh - var(--focus-reserved)) * var(--board-ratio) + 12px))!important;width:min(100%,calc((100dvh - var(--focus-reserved)) * var(--board-ratio) + 12px))!important;min-width:0;max-width:none;max-height:none;margin:0!important;padding:5px!important}
+.board-fullscreen .game>.board-shell{grid-row:3;align-self:center;justify-self:center;width:min(100%,calc((var(--board-stable-height,100svh) - var(--focus-reserved)) * var(--board-ratio) + 12px))!important;width:min(100%,calc((var(--board-stable-height,100svh) - var(--focus-reserved)) * var(--board-ratio) + 12px))!important;min-width:0;max-width:none;max-height:none;margin:0!important;padding:5px!important}
 .board-fullscreen .game .multi-board{max-height:none!important;min-height:0}
 .board-fullscreen .game>.game-controls{grid-row:5;margin:0;width:min(100%,680px);justify-self:center;align-self:stretch;background:var(--focus-card);z-index:15;padding:3px;border-radius:11px}
 .board-fullscreen .game-controls>button,.board-fullscreen .more-wrap>button{padding:4px 0;font-size:21px;gap:1px}

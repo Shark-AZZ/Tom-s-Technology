@@ -1,0 +1,4 @@
+dialog[data-context=result][data-outcome=win] .dialog-title{color:#68d9a3}
+dialog[data-context=result][data-outcome=loss] .dialog-title{color:#ef8585}
+dialog[data-context=result][data-outcome=draw] .dialog-title{color:#dfbd65}
+.result-detail{font-size:14px;line-height:1.5;color:var(--text);margin:8px 0}
