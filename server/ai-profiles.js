@@ -14,9 +14,15 @@ export const builtinProfiles={
  hard:{...profiles.hard,depth:12,time:850,pv:1,skill:10},
  maximum:{...profiles.maximum,skill:20}
 };
-export function builtinProfileFor(level,adaptive){const p=builtinProfiles[level]||builtinProfiles.normal;if(level!=='normal'||!adaptive)return p;const s=Math.max(0,Math.min(.85,Number(adaptive.strength)||0));return {...p,depth:2+Math.round(s*4),time:180+Math.round(s*220),loss:Math.round(380-s*280),bestChance:.16+s*.4};}
+export function builtinProfileFor(level,adaptive){
+ const p=builtinProfiles[level]||builtinProfiles.normal;if(level==='maximum'||!adaptive)return p;
+ const s=Math.max(0,Math.min(.95,Number(adaptive.strength)||0));
+ if(level==='easy')return {...p,depth:1+Math.round(s*2),time:100+Math.round(s*140),loss:Math.round(650-s*350),bestChance:.08+s*.28};
+ if(level==='hard')return {...p,depth:5+Math.round(s*9),time:400+Math.round(s*650),skill:4+Math.round(s*10),pv:4,loss:Math.round(90*(1-s)),bestChance:.6+s*.4};
+ return {...p,depth:2+Math.round(s*5),time:180+Math.round(s*260),loss:Math.round(380-s*300),bestChance:.16+s*.45};
+}
 export function builtinCandidate(analysis,level,{adaptive,rng=Math.random}={}){
- if(!['easy','normal'].includes(level))return analysis.best;
+ if(!['easy','normal'].includes(level)&&!(level==='hard'&&adaptive))return analysis.best;
  const p=builtinProfileFor(level,adaptive),ranked=[...analysis.rows].filter(r=>Number.isFinite(r.cp)||r.mate!=null).sort((a,b)=>valueOf(b)-valueOf(a));
  if(!ranked.length)return analysis.best;
  const pool=ranked.filter(r=>valueOf(r)>=valueOf(ranked[0])-p.loss);

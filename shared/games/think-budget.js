@@ -1,11 +1,11 @@
 // Work budgets, not mandatory waits: proven wins and forced replies finish early.
 export function maximumBudget(view){
- const pieces=view.grid.filter(Boolean),plies=(view.history||view.log||[]).length;
+ const grid=view.grid||view.board?.().flat()||[],pieces=grid.filter(Boolean),history=Array.isArray(view.history)?view.history:Array.isArray(view.log)?view.log:typeof view.history==='function'?view.history({verbose:true}):[],plies=history.length;
  if(view.kind==='gomoku')return pieces.length<4?900:pieces.length<12?2800:4400;
- const history=view.history||view.log||[],tactical=history.slice(-3).some(m=>m.captured||m.clash),checked=view.check||view.isCheck?.();
+ const tactical=history.slice(-3).some(m=>m.captured||m.clash),checked=view.check||view.isCheck?.();
  if(view.kind==='chess'&&!view.hidden)return checked?5200:tactical?4800:plies<8?1900:pieces.length>12?3400:3000;
- if(view.kind==='army')return view.hidden?3200:4200;
- if(view.kind==='jungle')return pieces.length<=6?3000:3600;
+ if(view.kind==='army'){const unknown=pieces.filter(p=>p.type==='?'||p.revealed===false).length;return unknown>12?3200:unknown?4200:tactical?4600:pieces.length<12?3600:plies<10?2800:3800;}
+ if(view.kind==='jungle'){const width=view.width||7,nearGoal=grid.some((p,i)=>p&&p.revealed!==false&&p.type!=='?'&&Math.abs(i%width-3)+Math.abs(Math.floor(i/width)-(p.color==='w'?0:8))<=3);return nearGoal||tactical?4200:pieces.length<=6?3000:plies<10?2400:3200;}
  if(view.kind==='xiangqi')return checked?5400:tactical?4800:pieces.length>20?3800:3200;
  return 3200;
 }

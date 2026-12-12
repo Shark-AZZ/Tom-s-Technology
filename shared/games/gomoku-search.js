@@ -4,53 +4,91 @@ const inside=(x,y)=>x>=0&&x<N&&y>=0&&y<N;
 const lines=Array.from({length:SIZE},(_,i)=>dirs.map(([dx,dy])=>Array.from({length:9},(_,k)=>{const x=i%N+(k-4)*dx,y=Math.floor(i/N)+(k-4)*dy;return inside(x,y)?y*N+x:-1;})));
 const affected=lines.map((ls,i)=>[...new Set([i,...ls.flat().filter(i=>i>=0)])]);
 const nearby=Array.from({length:SIZE},(_,i)=>{const out=[];for(let dx=-2;dx<=2;dx++)for(let dy=-2;dy<=2;dy++){const x=i%N+dx,y=Math.floor(i/N)+dy;if(inside(x,y))out.push(y*N+x);}return out;});
-function winningPoints(line){const points=new Set();let five=false;for(let start=0;start<=4;start++){let stones=0,empty=-1,blocked=false;for(let k=start;k<start+5;k++){if(line[k]===2){blocked=true;break;}if(line[k]===1)stones++;else empty=k;}if(!blocked&&stones===5)five=true;if(!blocked&&stones===4)points.add(empty);}return {points,five};}
+// Every centered nine-cell pattern has only 3^8 arrangements. A compact
+// lookup avoids allocating arrays and Sets at every node of the search.
+const powers=Array.from({length:8},(_,i)=>3**i),patternCache=new Map();
+function pattern(key){
+ let cached=patternCache.get(key);if(cached)return cached;
+ const line=Array(9);line[4]=1;let value=key,k=0;
+ for(let i=0;i<9;i++)if(i!==4){line[i]=Math.floor(value/powers[k])%3;k++;}
+ function wins(){let mask=0,five=false;for(let start=0;start<=4;start++){let stones=0,blank=-1,blocked=false;for(let j=start;j<start+5;j++){if(line[j]===2){blocked=true;break;}if(line[j]===1)stones++;else blank=j;}if(!blocked){if(stones===5)five=true;else if(stones===4)mask|=1<<blank;}}return {mask,five};}
+ const w=wins();let closed=0,twos=0,extensions=0,open=false;
+ for(let start=0;start<=4;start++){let stones=0,blocked=false;for(let j=start;j<start+5;j++){if(line[j]===2){blocked=true;break;}if(line[j]===1)stones++;}if(blocked)continue;if(stones===3){closed++;for(let j=start;j<start+5;j++)if(line[j]===0)extensions|=1<<j;}else if(stones===2)twos++;}
+ for(let i=0;i<9&&!open;i++)if(extensions&(1<<i)){line[i]=1;const mask=wins().mask;open=!!(mask&&(mask&(mask-1)));line[i]=0;}
+ cached={five:w.five,mask:w.mask,open,closed,twos};patternCache.set(key,cached);return cached;
+}
 export function gomokuThreat(board,i,color){
  if(board[i])return {score:0,five:false,fours:0,threes:0};
- let five=false,threes=0,closed=0,twos=0;const fours=new Set();
- for(const indices of lines[i]){
-  const line=indices.map((p,k)=>k===4?1:p<0||board[p]&&board[p]!==color?2:board[p]===color?1:0),w=winningPoints(line);five||=w.five;for(const p of w.points)fours.add(indices[p]);
-  const extensions=new Set();for(let start=0;start<=4;start++){const slice=line.slice(start,start+5);if(slice.includes(2))continue;const count=slice.filter(v=>v===1).length;if(count===3){closed++;for(let k=start;k<start+5;k++)if(!line[k])extensions.add(k);}else if(count===2)twos++;}
-  // A real open three must be able to create two distinct winning endpoints;
-  // this also recognizes split threes and rejects wall-blocked fake threes.
-  let open=false;for(const p of extensions){line[p]=1;if(winningPoints(line).points.size>=2)open=true;line[p]=0;if(open)break;}if(open)threes++;
- }
- const score=five?WIN:fours.size>=2?1000000:fours.size?90000+threes*10000:threes>=2?45000:threes?3500:closed?180+closed*12:twos*12;
- return {score,five,fours:fours.size,threes};
+ let five=false,threes=0,closed=0,twos=0,fours=0;
+ for(const indices of lines[i]){let key=0,k=0;for(let j=0;j<9;j++)if(j!==4){const p=indices[j],v=p<0?2:!board[p]?0:board[p]===color?1:2;key+=v*powers[k++];}const row=pattern(key);five||=row.five;threes+=row.open?1:0;closed+=row.closed;twos+=row.twos;let mask=row.mask;while(mask){fours++;mask&=mask-1;}}
+ const score=five?WIN:fours>=2?1000000:fours?90000+threes*10000:threes>=2?45000:threes?3500:closed?180+closed*12:twos*12;
+ return {score,five,fours,threes};
 }
+const windows=[],cellWindows=Array.from({length:SIZE},()=>[]),windowWeights=[0,2,40,900,50000,WIN];
+for(let y=0;y<N;y++)for(let x=0;x<N;x++)for(const [dx,dy] of dirs)if(inside(x+dx*4,y+dy*4)){const cells=Array.from({length:5},(_,k)=>(y+dy*k)*N+x+dx*k),id=windows.length;windows.push(cells);for(const i of cells)cellWindows[i].push(id);}
 let seed=0x51f15e;function randomHash(){seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return seed>>>0;}
 const hashes=Array.from({length:SIZE},()=>[0,randomHash(),randomHash()]),hashes2=Array.from({length:SIZE},()=>[0,randomHash(),randomHash()]);
 export function searchGomoku(g,{budget=2300,depth=14,rng=Math.random,onProgress}={}){
  if(g.hidden)throw Error('暗子使用可见局面搜索');
  const board=Int8Array.from(g.grid,p=>p?.color==='w'?1:p?2:0),near=new Int16Array(SIZE),cache=[null,Array(SIZE),Array(SIZE)],deadline=Date.now()+Math.max(0,budget),timeout={},tt=new Map();
+ const counts=[null,new Int8Array(windows.length),new Int8Array(windows.length)];let boardScore=0;const windowScore=id=>counts[1][id]&&counts[2][id]?0:counts[1][id]?windowWeights[counts[1][id]]:-windowWeights[counts[2][id]];
  let hash=0,hash2=0,nodes=0,reached=0,count=0;for(let i=0;i<SIZE;i++)if(board[i]){count++;hash^=hashes[i][board[i]];hash2^=hashes2[i][board[i]];for(const p of nearby[i])near[p]++;}
+ for(let id=0;id<windows.length;id++){for(const i of windows[id])if(board[i])counts[board[i]][id]++;boardScore+=windowScore(id);}
  const point=(i,c)=>cache[c][i]||(cache[c][i]=gomokuThreat(board,i,c));
- function put(i,c){board[i]=c;hash^=hashes[i][c];hash2^=hashes2[i][c];for(const p of nearby[i])near[p]++;for(const p of affected[i]){cache[1][p]=cache[2][p]=null;}}
- function take(i,c){board[i]=0;hash^=hashes[i][c];hash2^=hashes2[i][c];for(const p of nearby[i])near[p]--;for(const p of affected[i]){cache[1][p]=cache[2][p]=null;}}
- function choices(color){const enemy=3-color,list=[];for(let i=0;i<SIZE;i++)if(!board[i]&&(near[i]||!count&&i===112)){const own=point(i,color),op=point(i,enemy);list.push({i,own,op,order:Math.max(own.score,op.score*1.08)+own.score*.15-Math.abs(i%N-7)-Math.abs(Math.floor(i/N)-7)});}list.sort((a,b)=>b.order-a.order);return list;}
+ function put(i,c){for(const id of cellWindows[i]){boardScore-=windowScore(id);counts[c][id]++;boardScore+=windowScore(id);}board[i]=c;hash^=hashes[i][c];hash2^=hashes2[i][c];for(const p of nearby[i])near[p]++;for(const p of affected[i]){cache[1][p]=cache[2][p]=null;}}
+ function take(i,c){for(const id of cellWindows[i]){boardScore-=windowScore(id);counts[c][id]--;boardScore+=windowScore(id);}board[i]=0;hash^=hashes[i][c];hash2^=hashes2[i][c];for(const p of nearby[i])near[p]--;for(const p of affected[i]){cache[1][p]=cache[2][p]=null;}}
+ function choices(color,all=false){const enemy=3-color,list=[];for(let i=0;i<SIZE;i++)if(!board[i]&&(all||near[i]||!count&&i===112)){const own=point(i,color),op=point(i,enemy);list.push({i,own,op,order:Math.max(own.score,op.score*1.08)+own.score*.15-Math.abs(i%N-7)-Math.abs(Math.floor(i/N)-7)});}list.sort((a,b)=>b.order-a.order);return list;}
  function forcing(list){const wins=list.filter(m=>m.own.five);if(wins.length)return {moves:wins,win:true};const blocks=list.filter(m=>m.op.five);if(blocks.length)return {moves:blocks,loss:blocks.length>1};const forks=list.filter(m=>m.own.fours>=2);if(forks.length)return {moves:forks,fork:true};return {moves:list};}
  function search(n,alpha,beta,color,ply,q=0){
   if((++nodes&15)===0&&Date.now()>deadline)throw timeout;
-  const key=(hash>>>0)+','+(hash2>>>0)+':'+color+':'+ply,entry=tt.get(key),original=alpha;
+  const key=(hash>>>0)+','+(hash2>>>0)+':'+color,entry=tt.get(key),original=alpha;
   const list=choices(color),f=forcing(list);if(!list.length)return 0;if(f.win)return WIN-ply;if(f.loss)return -WIN+ply+1;if(f.fork)return WIN-ply-2;
-  if(n>0&&entry&&entry.depth>=n){if(entry.flag==='exact')return entry.score;if(entry.flag==='lower')alpha=Math.max(alpha,entry.score);else beta=Math.min(beta,entry.score);if(alpha>=beta)return entry.score;}
-  const own=Math.max(...list.map(m=>m.own.score)),op=Math.max(...list.map(m=>m.op.score));let candidates=f.moves,stand=-Infinity;
-  if(n<=0){if(q>=8)return own-op*1.08;if(candidates!==list){/* An immediate four must be answered even at the horizon. */}else{const danger=op>=45000;stand=danger?-Infinity:own-op*1.08;if(stand>=beta)return stand;alpha=Math.max(alpha,stand);candidates=list.filter(m=>m.own.fours>0||danger&&(m.op.fours>=2||m.op.threes>=2)).slice(0,8);if(!candidates.length)return own-op*1.08;}}
-  else if(candidates===list)candidates=list.slice(0,ply<=1?16:10);
+  if(n>0&&entry&&entry.depth>=n){const cached=entry.score>WIN-1000?entry.score-ply:entry.score<-WIN+1000?entry.score+ply:entry.score;if(entry.flag==='exact')return cached;if(entry.flag==='lower')alpha=Math.max(alpha,cached);else beta=Math.min(beta,cached);if(alpha>=beta)return cached;}
+  const own=Math.max(...list.map(m=>m.own.score)),op=Math.max(...list.map(m=>m.op.score)),evaluation=Math.max(-WIN/4,Math.min(WIN/4,boardScore*(color===1?1:-1)+Math.min(10000,own)*.08-Math.min(10000,op)*.06));let candidates=f.moves,stand=-Infinity;
+  if(n<=0){if(q>=8)return evaluation;if(candidates!==list){/* An immediate four must be answered even at the horizon. */}else{stand=evaluation;if(stand>=beta)return stand;alpha=Math.max(alpha,stand);candidates=list.filter(m=>m.own.fours>0).slice(0,8);if(!candidates.length)return stand;}}
+  else if(candidates===list){const width=ply<=1?18:12;candidates=list.filter((m,i)=>i<width||m.own.fours||m.op.fours||m.op.threes>=2);}
   if(entry?.move!=null)candidates.sort((a,b)=>(b.i===entry.move?1:0)-(a.i===entry.move?1:0));
   let value=stand,best=null,index=0;for(const m of candidates){put(m.i,color);let v;try{const reduced=n>=3&&index>=5&&!m.own.fours&&!m.op.fours&&!m.own.threes&&!m.op.threes;if(reduced){v=-search(n-2,-alpha-1,-alpha,3-color,ply+1,q);if(v>alpha)v=-search(n-1,-beta,-alpha,3-color,ply+1,q);}else v=-search(n>0?n-1:0,-beta,-alpha,3-color,ply+1,q+(n<=0?1:0));}finally{take(m.i,color);}index++;if(v>value){value=v;best=m.i;}alpha=Math.max(alpha,v);if(alpha>=beta)break;}
-  if(n>0&&tt.size<80000)tt.set(key,{depth:n,score:value,move:best,flag:value<=original?'upper':value>=beta?'lower':'exact'});return value;
+  if(n>0&&tt.size<80000)tt.set(key,{depth:n,score:value>WIN-1000?value+ply:value<-WIN+1000?value-ply:value,move:best,flag:value<=original?'upper':value>=beta?'lower':'exact'});return value;
  }
- let roots=choices(g.side==='w'?1:2),color=g.side==='w'?1:2;if(!roots.length)throw Error('没有合法落点');
+ // A win is proved only along actual forcing fours: the defender's
+ // immediate winning replies and every required block are checked explicitly.
+ const started=Date.now();let proofDeadline=Math.min(deadline,started+Math.min(750,budget*.27));const proofCache=new Map();let proofNodes=0;
+ function forcingWin(attacker,left,threes=false){
+  if(Date.now()>proofDeadline)throw timeout;proofNodes++;if(left<=0)return null;
+  const key=(hash>>>0)+','+(hash2>>>0)+':'+attacker+':'+left+':'+threes;if(proofCache.has(key))return proofCache.get(key);
+  const list=choices(attacker),forced=forcing(list);if(forced.win)return [forced.moves[0].i];if(forced.loss)return null;
+  const attacks=(forced.moves!==list?forced.moves:list).filter(m=>m.own.fours>0||threes&&m.own.threes>0);
+  for(const m of attacks){put(m.i,attacker);let line=null;
+   try{const replies=choices(3-attacker);if(replies.some(r=>r.own.five))continue;const blocks=replies.filter(r=>r.op.five);
+    if(blocks.length>=2)line=[m.i,blocks[0].i,blocks[1].i];
+    else if(blocks.length===1){const block=blocks[0].i;put(block,3-attacker);try{const rest=forcingWin(attacker,left-2,threes);if(rest)line=[m.i,block,...rest];}finally{take(block,3-attacker);}}
+    else if(threes&&left>2){let all=true,worst=[];for(const defense of choices(3-attacker,true)){put(defense.i,3-attacker);let rest;try{rest=forcingWin(attacker,left-2,true);}finally{take(defense.i,3-attacker);}if(!rest){all=false;break;}if(rest.length>worst.length)worst=[defense.i,...rest];}if(all&&worst.length)line=[m.i,...worst];}
+   }finally{take(m.i,attacker);}if(line){proofCache.set(key,line);return line;}
+  }
+  proofCache.set(key,null);return null;
+ }
+ const color=g.side==='w'?1:2,toMove=i=>({kind:'place',to:String.fromCharCode(97+i%N)+(N-Math.floor(i/N))});
+ const initialChoices=choices(color),initialForced=forcing(initialChoices);
+ if(!initialForced.win&&!initialForced.fork&&initialForced.moves!==initialChoices&&initialForced.moves.length===1){const move=toMove(initialForced.moves[0].i);onProgress?.({depth:1,move,pv:[move]});return {move,score:0,depth:1,nodes:1,rootScores:[{move,score:0}],mandatory:true,proven:false};}
+ let proof=null,enemyProof=null;
+ if(budget>20)try{proof=forcingWin(color,24);if(!proof)proof=forcingWin(color,11,true);if(!proof)enemyProof=forcingWin(3-color,11,true);}catch(e){if(e!==timeout)throw e;}
+ if(proof){const move=toMove(proof[0]),score=WIN-proof.length,pv=proof.map(toMove);onProgress?.({depth:proof.length,move,pv,proven:true});return {move,score,depth:proof.length,nodes:nodes+proofNodes,rootScores:[{move,score}],proven:true};}
+ let roots=initialChoices;if(!roots.length)throw Error('没有合法落点');
  const forced=forcing(roots);if(forced.win||forced.fork||forced.moves!==roots)roots=forced.moves;
- else{roots=roots.slice(0,20);if(count<8)for(let i=roots.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));if(Math.abs(roots[i].order-roots[j].order)<2)[roots[i],roots[j]]=[roots[j],roots[i]];}}
- let best=roots[0].i,score=0,ranked=[],stable=0;const started=Date.now();
+ else{roots=roots.filter((m,i)=>i<22||enemyProof?.includes(m.i));if(count<8)for(let i=roots.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));if(Math.abs(roots[i].order-roots[j].order)<2)[roots[i],roots[j]]=[roots[j],roots[i]];}}
+ // Verify candidate safety against a real continuous-threat reply before
+ // trusting a horizon score. Timeouts never count as a refutation.
+ const losing=new Set(),defenseDeadline=Math.min(deadline,started+Math.min(1400,budget*.4));
+ if(budget>200&&!forced.win&&!forced.fork)for(const m of roots){if(Date.now()>=defenseDeadline)break;proofDeadline=Math.min(defenseDeadline,Date.now()+Math.max(12,Math.min(65,budget*.025)));put(m.i,color);try{if(forcingWin(3-color,11,true))losing.add(m.i);}catch(e){if(e!==timeout)throw e;}finally{take(m.i,color);}}
+ if(losing.size&&losing.size<roots.length)roots=roots.filter(m=>!losing.has(m.i));
+ let best=roots[0].i,score=0,ranked=[],stable=0;
  if(forced.win||forced.fork){score=WIN-(forced.win?1:3);ranked=roots.map(m=>({move:{kind:'place',to:String.fromCharCode(97+m.i%N)+(N-Math.floor(m.i/N))},score}));nodes=1;}
  else for(let n=1;n<=depth;n++){
   const attempt=[];let alpha=-Infinity,complete=true;roots.sort((a,b)=>(b.i===best?1:0)-(a.i===best?1:0));
   for(const m of roots){if(Date.now()>deadline){complete=false;break;}put(m.i,color);let v;try{v=-search(n-1,-Infinity,-alpha,3-color,1);}catch(e){if(e!==timeout)throw e;complete=false;break;}finally{take(m.i,color);}attempt.push({i:m.i,score:v});alpha=Math.max(alpha,v);}
   if(complete&&attempt.length){attempt.sort((a,b)=>b.score-a.score);stable=best===attempt[0].i&&Math.abs(score-attempt[0].score)<120?stable+1:0;best=attempt[0].i;score=attempt[0].score;reached=n;ranked=attempt.map(m=>({move:{kind:'place',to:String.fromCharCode(97+m.i%N)+(N-Math.floor(m.i/N))},score:m.score}));}
-  if(complete&&onProgress){put(best,color);const reply=tt.get((hash>>>0)+','+(hash2>>>0)+':'+(3-color)+':1')?.move;take(best,color);const move={kind:'place',to:String.fromCharCode(97+best%N)+(N-Math.floor(best/N))};onProgress({depth:reached,move,pv:[move,...(reply!=null?[{kind:'place',to:String.fromCharCode(97+reply%N)+(N-Math.floor(reply/N))}]:[])]});}if(!complete||Math.abs(score)>WIN-1000)break;if(n>=6&&stable>=3&&Date.now()-started>budget*.6&&(ranked.length===1||ranked[0].score-ranked[1].score>3500))break;
+  if(complete&&onProgress){put(best,color);const reply=tt.get((hash>>>0)+','+(hash2>>>0)+':'+(3-color))?.move;take(best,color);const move={kind:'place',to:String.fromCharCode(97+best%N)+(N-Math.floor(best/N))};onProgress({depth:reached,move,pv:[move,...(reply!=null?[{kind:'place',to:String.fromCharCode(97+reply%N)+(N-Math.floor(reply/N))}]:[])]});}if(!complete)break;if(n>=6&&stable>=3&&Date.now()-started>budget*.6&&(ranked.length===1||ranked[0].score-ranked[1].score>3500))break;
  }
- return {move:{kind:'place',to:String.fromCharCode(97+best%N)+(N-Math.floor(best/N))},score,depth:reached,nodes,rootScores:ranked};
+ return {move:{kind:'place',to:String.fromCharCode(97+best%N)+(N-Math.floor(best/N))},score,depth:reached,nodes:nodes+proofNodes,rootScores:ranked,proven:!!(forced.win||forced.fork)};
 }

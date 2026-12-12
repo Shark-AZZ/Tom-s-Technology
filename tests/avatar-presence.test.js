@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {avatarPresence} from '../src/multi/avatar-presence.js';
+test('connection dots distinguish short absence, prolonged absence, explicit leave and a successful return',()=>{
+ const base={mode:'online',side:'b',self:'w',now:100000,players:[{color:'b',online:false,offlineSince:90000}]};
+ assert.equal(avatarPresence(base),'away');assert.equal(avatarPresence({...base,now:150000}),'offline');
+ assert.equal(avatarPresence({...base,players:[{color:'b',online:false,departed:true}]}),'offline');
+ assert.equal(avatarPresence({...base,players:[{color:'b',online:true,offlineSince:1}]}),'online');
+ assert.equal(avatarPresence({...base,side:'w',connected:false,lostAt:99000}),'away');
+ assert.equal(avatarPresence({...base,side:'w',connected:false,lostAt:1}),'offline');
+ assert.equal(avatarPresence({...base,side:'w',permanent:true}),'offline');
+});
+test('local players remain available and AI dots follow the actual connection state',()=>{
+ assert.equal(avatarPresence({mode:'duel'}),'online');
+ for(const aiState of ['online','away','offline'])assert.equal(avatarPresence({mode:'battle',aiState}),aiState);
+});

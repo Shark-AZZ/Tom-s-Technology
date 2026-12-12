@@ -35,3 +35,16 @@ test('search emits real candidate progress while preserving the position and nam
 test('server analysis streams progress before delivering its final result',async()=>{
  const g=createGame({kind:'gomoku'}),events=[];const r=await analyzeMultiNode(g.view('w'),'easy',{onProgress:p=>events.push(p)});assert.ok(events.length);assert.ok(r.move.to);
 });
+test('forcing-four proof checks counterwins, preserves the board and finishes in an actual five',()=>{
+ const g=createGame({kind:'gomoku'});for(const to of ['h8','i8','g9','i7','i9','h9','g10','g7','g11','g8','h10','j8','f10','i10'])g.move({kind:'place',to});
+ const before=g.fen(),updates=[],r=searchGomoku(g,{budget:500,onProgress:u=>updates.push(u)}),proof=updates.find(u=>u.proven);
+ assert.equal(r.proven,true);assert.ok(proof?.pv.length>=5);assert.equal(g.fen(),before);
+ const attacker=g.turn();for(const a of proof.pv){if(g.outcome())break;if(g.turn()!==attacker){const board=Int8Array.from(g.grid,p=>p?.color==='w'?1:p?2:0),defender=g.turn()==='w'?1:2;assert.equal(board.some((p,i)=>!p&&gomokuThreat(board,i,defender).five),false);}g.move(a);}
+ assert.equal(g.outcome()?.winner,attacker);
+});
+test('threat lookup is invariant under board rotation and exchanging colors',()=>{
+ let seed=17;const rng=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed;};
+ for(let sample=0;sample<40;sample++){const board=new Int8Array(225);for(let j=0;j<22;j++)board[rng()%225]=rng()%2+1;let i=rng()%225;board[i]=0;
+ const rotated=new Int8Array(225),flipped=Int8Array.from(board,p=>p?3-p:0);for(let j=0;j<225;j++)rotated[j%15*15+14-Math.floor(j/15)]=board[j];
+ assert.deepEqual(gomokuThreat(board,i,1),gomokuThreat(rotated,i%15*15+14-Math.floor(i/15),1));assert.deepEqual(gomokuThreat(board,i,1),gomokuThreat(flipped,i,2));}
+});

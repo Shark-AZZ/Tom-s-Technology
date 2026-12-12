@@ -11,3 +11,5 @@
 [data-theme=light] .avatar[data-piece-color=blue]{--avatar-bg1:#e6edf3;--avatar-bg2:#cbd7e1;--avatar-edge:#a0b2c1;--avatar-ink:#657e93}
 [data-theme=light] .avatar[data-piece-color=white]{--avatar-bg1:#fff;--avatar-bg2:#e6eef1;--avatar-edge:#a4b8c4;--avatar-ink:#4d6a7d}
 [data-theme=light] .avatar[data-piece-color=black]{--avatar-bg1:#526775;--avatar-bg2:#344856;--avatar-edge:#7e929f;--avatar-ink:#d9e4ea}
+
+.avatar[data-piece-color] .game-emblem{padding:3px;stroke-width:2;filter:drop-shadow(0 1px 1px #0002)}.avatar[data-piece-color] .avatar-orbit{stroke-width:.8;opacity:.2}.avatar[data-piece-color] .avatar-inner-ring{stroke-width:.9;opacity:.65}.avatar[data-piece-color] .avatar-chinese{fill:var(--avatar-ink);stroke:none;font-family:KaiTi,STKaiti,'Songti SC',serif;font-size:29px;font-weight:600;text-anchor:middle}.avatar[data-piece-color] .piece-image{filter:drop-shadow(0 2px 1px #10212b55)}
