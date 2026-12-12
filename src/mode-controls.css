@@ -1,0 +1,11 @@
+/* Four modes stay together, including narrow phones. */
+.play-modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;flex-wrap:nowrap;width:100%}
+.play-modes>button{min-width:0;min-height:40px;padding:8px 2px;font-size:12px;line-height:18px;white-space:nowrap;letter-spacing:0}
+.ai-tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px!important;align-items:center}
+.ai-tools>small{grid-column:1;grid-row:1;min-width:0;font-size:12px;line-height:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ai-tools>button{grid-column:2;grid-row:1;min-height:36px;padding:7px 12px;white-space:nowrap;font-size:12px}
+.ai-tools>.refined-levels{grid-column:1/-1;grid-row:2;width:100%;min-width:0;box-sizing:border-box}
+.ai-tools>.refined-levels button,.ai-fields>.refined-levels button{min-width:0;min-height:40px;padding:8px 3px!important;line-height:18px;white-space:nowrap;letter-spacing:0}
+.ai-fields>.refined-levels{width:100%;min-width:0;box-sizing:border-box}
+.refined-levels button:focus-visible,.play-modes>button:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+@media(max-width:380px){.play-modes{gap:4px}.play-modes>button{font-size:11px}}

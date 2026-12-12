@@ -1,3 +1,4 @@
+import {adaptiveSearch} from './adaptive.js';
 import {progressLines} from './progress.js';
 import {maximumBudget} from './think-budget.js';
 import {searchGomoku} from './gomoku-search.js';
@@ -5,8 +6,8 @@ import {createGame} from './index.js';
 import {other,clone,locate,idAt} from './common.js';
 import {pieceName} from './catalog.js';
 import {inventory} from './army.js';
-export const levels={easy:{label:'简单',ms:140,depth:1,beam:6,noise:220,bestChance:.2,qDepth:0},normal:{label:'正常',ms:360,depth:3,beam:10,noise:70,bestChance:.65,qDepth:2},hard:{label:'困难',ms:950,depth:7,beam:16,noise:0,qDepth:5},maximum:{label:'满级',ms:2300,depth:18,beam:24,noise:0,qDepth:6}};
-export function pickGameCandidate(ranked,difficulty,rng=Math.random){const cfg=levels[difficulty]||levels.normal;if(!ranked.length)throw Error('没有候选走法');const best=ranked[0];if(!cfg.noise||Math.abs(best.value)>9999000)return best;const pool=ranked.filter(r=>r.value>=best.value-cfg.noise).slice(0,difficulty==='easy'?6:3);if(pool.length===1||rng()<(cfg.bestChance??1))return best;return pool[1+Math.floor(rng()*(pool.length-1))];}
+export const levels={easy:{label:'简单',ms:100,depth:1,beam:8,noise:450,bestChance:.10,qDepth:0},normal:{label:'正常',ms:240,depth:2,beam:10,noise:220,bestChance:.32,qDepth:0},hard:{label:'困难',ms:850,depth:5,beam:14,noise:0,qDepth:3},maximum:{label:'满级',ms:2300,depth:18,beam:24,noise:0,qDepth:6}};
+export function pickGameCandidate(ranked,difficulty,rng=Math.random,override){const cfg=override||levels[difficulty]||levels.normal;if(!ranked.length)throw Error('没有候选走法');const best=ranked[0];if(!cfg.noise||Math.abs(best.value)>9999000)return best;const pool=ranked.filter(r=>r.value>=best.value-cfg.noise).slice(0,difficulty==='easy'?10:5);if(pool.length===1||rng()<(cfg.bestChance??1))return best;return pool[1+Math.floor(rng()*(pool.length-1))];}
 const bags={chess:{p:8,n:2,b:2,r:2,q:1,k:1},xiangqi:{p:5,n:2,b:2,a:2,r:2,c:2,k:1},army,jungle:{e:1,l:1,t:1,p:1,w:1,d:1,c:1,r:1}};function army(){return inventory;}
 export function belief(view){const g=createGame({kind:view.kind,hidden:view.hidden,kids:view.kids});g.grid=clone(view.grid);g.side=view.side;g.phase=view.phase;g.assigned=view.assigned;g.setupReady=view.setupReady;g.log=clone(view.history||[]);g.frames=[];g.quiet=0;const base=typeof bags[view.kind]==='function'?bags[view.kind]():bags[view.kind];if(base){const pools={w:{...base},b:{...base}};for(const p of g.grid)if(p&&p.type!=='?')pools[p.color][p.type]--;for(const m of view.history||[])if(m.captured&&m.capturedColor)pools[m.capturedColor][m.captured]--;for(const p of g.grid)if(p?.type==='?'){const choices=Object.entries(pools).flatMap(([color,counts])=>(p.color&&p.color!==color?[]:Object.entries(counts).flatMap(([type,n])=>Array.from({length:Math.max(0,n)},()=>({color,type})))));const pick=choices[Math.floor(Math.random()*choices.length)]||{color:p.color||'b',type:view.kind==='army'?'l':view.kind==='jungle'?'r':'p'};Object.assign(p,pick);pools[p.color][p.type]--;if(view.kind==='army'&&!view.hidden)p.revealed=true;}}return g;}
 const win=10000000;
@@ -44,9 +45,69 @@ function activity(g){
  }return score;
 }
 function terminal(g,moves,ply){if(g.kids){const r=g.engine.result(g);if(r)return r.winner===g.side?win-ply:-win+ply;}if(g.forcedResult)return g.forcedResult.winner===g.side?win-ply:-win+ply;if(g.kind==='gomoku'){const r=g.engine.result(g);if(r)return r.winner?(r.winner===g.side?win-ply:-win+ply):0;}if(g.kind==='jungle'&&!g.kids){for(const side of ['w','b']){const p=g.grid[(side==='w'?8:0)*7+3];if(p&&p.color!==side&&p.revealed)return p.color===g.side?win-ply:-win+ply;}}if(!moves.length)return ['xiangqi','army','jungle'].includes(g.kind)||g.isCheck()?-win+ply:0;return null;}
-export function searchPosition(g,difficulty='maximum',{budget,depth,rng:optionsRng=Math.random,onProgress}={}){if(difficulty==='maximum')budget??=maximumBudget(g);if(g.kind==='gomoku'&&!g.hidden&&difficulty==='maximum')return searchGomoku(g,{budget:budget??2300,depth:depth??14,rng:optionsRng,onProgress});const cfg=levels[difficulty]||levels.maximum,deadline=Date.now()+(budget??cfg.ms),timeout={},tt=new Map();let nodes=0,reached=0;const strong=difficulty==='maximum',past=strong?pastPositions(g):new Map(),killers=[],quietHistory=new Map(),staticEval=()=>evaluate(g)+(strong?activity(g):0);const first=ordered(g,null,cfg.beam);if(strong&&g.log.length<8)for(let i=first.length-1;i>0;i--){const j=Math.floor(optionsRng()*(i+1));[first[i],first[j]]=[first[j],first[i]];}if(!first.length)throw Error('没有合法走法');let ranked=difficulty==='maximum'&&g.kind!=='gomoku'?safeFallback(g,first,Date.now()+Math.max(40,Math.min(140,(budget??cfg.ms)*.08))):[],best=ranked[0]?.a||first[0],bestScore=ranked[0]?.value??-Infinity;
- function negamax(n,alpha,beta,ply,extension=0){if((++nodes&31)===0&&Date.now()>deadline)throw timeout;const key=g.kind+'|'+g.side+'|'+g.grid.map(p=>p?p.color+p.type+(p.revealed?'!':'?')+(p.cover||''):'-').join(',')+'|'+(g.ep||''),entry=tt.get(key),original=alpha;const moves=ordered(g,entry?.move,cfg.beam);if(strong)moves.sort((a,b)=>priority(b,entry?.move,killers[ply],quietHistory)-priority(a,entry?.move,killers[ply],quietHistory));const end=terminal(g,moves,ply);if(end!==null)return end;if(n>0&&entry&&entry.depth>=n){if(entry.flag==='exact')return entry.score;if(entry.flag==='lower')alpha=Math.max(alpha,entry.score);else beta=Math.min(beta,entry.score);if(alpha>=beta)return entry.score;}let candidates=moves,stand=-Infinity;if(n<=0){const check=g.isCheck();if(extension>=cfg.qDepth)return staticEval();if(!check){stand=staticEval();if(stand>=beta)return stand;alpha=Math.max(alpha,stand);candidates=moves.filter(a=>g.grid[locate(g,a.to)]&&a.kind!=='flip');if(!candidates.length)return stand;}n=0;}
- let value=stand,move=null;for(const a of candidates){const frame=push(g,a);let v;try{if(strong&&move!==null&&n>0){v=-negamax(n-1,-alpha-1,-alpha,ply+1,extension);if(v>alpha&&v<beta)v=-negamax(n-1,-beta,-alpha,ply+1,extension);}else v=-negamax(n>0?n-1:0,-beta,-alpha,ply+1,extension+(n===0?1:0));}finally{pop(g,frame);}if(v>value){value=v;move=a;}alpha=Math.max(alpha,v);if(alpha>=beta){if(strong&&!g.grid[locate(g,a.to)]&&a.kind!=='flip'){killers[ply]=a;const k=(a.from||'')+a.to;quietHistory.set(k,Math.min(10000,(quietHistory.get(k)||0)+n*n));}break;}}if(n>0)tt.set(key,{depth:n,score:value,move,flag:value<=original?'upper':value>=beta?'lower':'exact'});return value;}
- for(let n=1;n<=(depth??cfg.depth);n++){const attempt=[];let alpha=-Infinity,complete=true;for(const a of (reached?ordered(g,best,cfg.beam):first)){if(Date.now()>deadline){complete=false;break;}const frame=push(g,a);let value;try{value=strong&&(past.get(boardKey(g))||0)>=2?0:-negamax(n-1,-Infinity,['easy','normal'].includes(difficulty)?Infinity:-alpha,1);}catch(e){if(e!==timeout)throw e;complete=false;break;}finally{pop(g,frame);}attempt.push({a,value});alpha=Math.max(alpha,value);}if(complete&&attempt.length){attempt.sort((a,b)=>b.value-a.value);ranked=attempt;best=attempt[0].a;bestScore=attempt[0].value;reached=n;}if(complete&&onProgress){const frame=push(g,best);let reply;try{const child=g.kind+'|'+g.side+'|'+g.grid.map(p=>p?p.color+p.type+(p.revealed?'!':'?')+(p.cover||''):'-').join(',')+'|'+(g.ep||'');reply=tt.get(child)?.move;}finally{pop(g,frame);}onProgress({depth:reached,move:best,pv:[best,...(reply?[reply]:[])]});}if(!complete||Math.abs(bestScore)>win-1000)break;}
- if(cfg.noise&&ranked.length)best=pickGameCandidate(ranked,difficulty,optionsRng).a;const {order,...move}=best;return {move,score:bestScore,depth:reached,nodes,rootScores:ranked.map(r=>({move:r.a,score:r.value}))};}
+export function searchPosition(g,difficulty='maximum',{budget,depth,rng:optionsRng=Math.random,onProgress,adaptive}={}){
+ if(difficulty==='maximum')budget??=maximumBudget(g);
+ if(g.kind==='gomoku'&&!g.hidden&&difficulty==='maximum')return searchGomoku(g,{budget:budget??2300,depth:depth??18,rng:optionsRng,onProgress});
+ const cfg={...(levels[difficulty]||levels.maximum),...(difficulty==='normal'&&adaptive?adaptiveSearch(adaptive.strength):{})};
+ const started=Date.now(),limit=budget??cfg.ms,deadline=started+limit,timeout={},tt=new Map();
+ let nodes=0,reached=0,stable=0;const strong=difficulty==='maximum',past=strong?pastPositions(g):new Map(),path=new Map(),killers=[],quietHistory=new Map();
+ const staticEval=()=>evaluate(g)+(strong?activity(g):0),first=ordered(g,null,cfg.beam);
+ if(strong&&g.log.length<8)for(let i=first.length-1;i>0;i--){const j=Math.floor(optionsRng()*(i+1));[first[i],first[j]]=[first[j],first[i]];}
+ if(!first.length)throw Error('没有合法走法');
+ let ranked=strong&&g.kind!=='gomoku'?safeFallback(g,first,Date.now()+Math.max(40,Math.min(140,limit*.08))):[],best=ranked[0]?.a||first[0],bestScore=ranked[0]?.value??-Infinity;
+ function negamax(n,alpha,beta,ply,extension=0,checkExtensions=0){
+  if((++nodes&31)===0&&Date.now()>deadline)throw timeout;
+  const repetition=strong?boardKey(g):null,visits=strong?(path.get(repetition)||0):0;
+  if(strong&&ply>1&&(past.get(repetition)||0)+visits>=2)return 0;
+  if(strong)path.set(repetition,visits+1);
+  try{
+   const key=g.kind+'|'+boardKey(g)+'|'+g.grid.map(p=>p?.cover||'').join(',')+'|'+(g.ep||''),entry=tt.get(key),original=alpha;
+   const checked=g.isCheck();if(strong&&checked&&n===1&&checkExtensions<2){n++;checkExtensions++;}
+   const moves=ordered(g,entry?.move,cfg.beam);if(strong)moves.sort((a,b)=>priority(b,entry?.move,killers[ply],quietHistory)-priority(a,entry?.move,killers[ply],quietHistory));
+   const end=terminal(g,moves,ply);if(end!==null)return end;
+   if(n>0&&entry&&entry.depth>=n&&Math.abs(entry.score)<win-1000){if(entry.flag==='exact')return entry.score;if(entry.flag==='lower')alpha=Math.max(alpha,entry.score);else beta=Math.min(beta,entry.score);if(alpha>=beta)return entry.score;}
+   let candidates=moves,stand=-Infinity;
+   if(n<=0){if(extension>=cfg.qDepth+(strong&&checked?2:0))return staticEval();if(!checked){stand=staticEval();if(stand>=beta)return stand;alpha=Math.max(alpha,stand);candidates=moves.filter(a=>g.grid[locate(g,a.to)]&&a.kind!=='flip');if(!candidates.length)return stand;}n=0;}
+   let value=stand,move=null,index=0;
+   for(const a of candidates){
+    const quiet=!checked&&!g.grid[locate(g,a.to)]&&a.kind!=='flip'&&a.kind!=='place',frame=push(g,a);let v;
+    try{
+     if(strong&&move!==null&&n>0){
+      const reduce=quiet&&n>=3&&index>=4&&!g.isCheck()?1:0;
+      v=-negamax(n-1-reduce,-alpha-1,-alpha,ply+1,extension,checkExtensions);
+      if(reduce&&v>alpha)v=-negamax(n-1,-alpha-1,-alpha,ply+1,extension,checkExtensions);
+      if(v>alpha&&v<beta)v=-negamax(n-1,-beta,-alpha,ply+1,extension,checkExtensions);
+     }else v=-negamax(n>0?n-1:0,-beta,-alpha,ply+1,extension+(n===0?1:0),checkExtensions);
+    }finally{pop(g,frame);}
+    index++;if(v>value){value=v;move=a;}alpha=Math.max(alpha,v);
+    if(alpha>=beta){if(strong&&quiet){killers[ply]=a;const k=(a.from||'')+a.to;quietHistory.set(k,Math.min(10000,(quietHistory.get(k)||0)+n*n));}break;}
+   }
+   if(n>0&&tt.size<50000)tt.set(key,{depth:n,score:value,move,flag:value<=original?'upper':value>=beta?'lower':'exact'});
+   return value;
+  }finally{if(strong){if(visits)path.set(repetition,visits);else path.delete(repetition);}}
+ }
+ for(let n=1;n<=(depth??cfg.depth);n++){
+  const attempt=[];let alpha=-Infinity,complete=true;
+  const roots=reached?ordered(g,best,cfg.beam):first;
+  for(const a of roots){
+   if(Date.now()>deadline){complete=false;break;}
+   const frame=push(g,a);let value;
+   try{value=-negamax(n-1,-Infinity,['easy','normal'].includes(difficulty)?Infinity:-alpha,1);}catch(e){if(e!==timeout)throw e;complete=false;break;}finally{pop(g,frame);}
+   attempt.push({a,value});alpha=Math.max(alpha,value);
+  }
+  if(complete&&attempt.length){
+   attempt.sort((a,b)=>b.value-a.value);stable=same(best,attempt[0].a)&&Math.abs(bestScore-attempt[0].value)<40?stable+1:0;
+   ranked=attempt;best=attempt[0].a;bestScore=attempt[0].value;reached=n;
+  }
+  if(complete&&onProgress){
+   const pv=[best],frames=[];try{for(let i=0;i<Math.min(reached,8);i++){const a=pv.at(-1);frames.push(push(g,a));const key=g.kind+'|'+boardKey(g)+'|'+g.grid.map(p=>p?.cover||'').join(',')+'|'+(g.ep||''),reply=tt.get(key)?.move;if(!reply||!g.engine.actions(g).some(m=>same(m,reply)))break;pv.push(reply);}}finally{for(const f of frames.reverse())pop(g,f);}
+   onProgress({depth:reached,move:best,pv});
+  }
+  if(!complete||Math.abs(bestScore)>win-1000)break;
+  if(strong&&n>=5&&stable>=3&&!g.isCheck()&&Date.now()-started>=limit*.55&&(ranked.length===1||ranked[0].value-ranked[1].value>100))break;
+ }
+ if(cfg.noise&&ranked.length)best=pickGameCandidate(ranked,difficulty,optionsRng,cfg).a;
+ const {order,...move}=best;
+ return {move,score:bestScore,reference:ranked[0]?.value,selectedScore:ranked.find(r=>same(r.a,best))?.value,depth:reached,nodes,rootScores:ranked.map(r=>({move:r.a,score:r.value}))};
+}
 export async function analyzeGame(view,difficulty='maximum',options={}){if(difficulty==='maximum')options={budget:maximumBudget(view),...options};let latestProgress;const forward=options.onProgress;options={...options,onProgress:update=>{latestProgress=update;forward?.(update);}};const g=belief(view);if(g.phase==='setup')throw Error('请先完成布阵');const hasSecret=view.grid.some(p=>p?.type==='?');let result=searchPosition(g,difficulty,{...options,...(hasSecret&&difficulty==='maximum'?{budget:Math.floor((options.budget??levels.maximum.ms)/4)}:{})});if(hasSecret&&difficulty==='maximum'){const samples=[result];for(let i=0;i<3;i++)samples.push(searchPosition(belief(view),difficulty,{...options,budget:Math.floor((options.budget??levels.maximum.ms)/4)}));const aggregate=new Map();for(const sample of samples)for(const row of sample.rootScores){const key=JSON.stringify([row.move.from,row.move.to,row.move.kind,row.move.promotion]),r=aggregate.get(key)||{move:row.move,total:0,count:0};r.total+=row.score;r.count++;aggregate.set(key,r);}const ranked=[...aggregate.values()].filter(r=>r.count===samples.length).sort((a,b)=>b.total/b.count-a.total/a.count);if(ranked.length)result={...result,move:ranked[0].move,score:ranked[0].total/ranked[0].count};result.nodes=samples.reduce((n,r)=>n+r.nodes,0);}const p=view.grid[locate(g,result.move.from)],name=result.move.kind==='flip'?'翻开棋子':result.move.kind==='place'?'棋子':pieceName(view.kind,p?.type,view.side),route=result.move.from?result.move.from+' → '+result.move.to:result.move.to;const reason=result.move.kind==='flip'?'获取可见信息，避免无依据进攻。':g.kind==='gomoku'?'兼顾连线进攻与阻挡对方威胁。':'检查对方反击，争取子力与位置优势。';return {...result,text:`建议 ${name}（${route}）。${reason}`,commentary:[`我方：${hasSecret?'根据可见棋子评估风险':'兼顾进攻与反击安全'}。`,`对方意图：${g.isCheck()?'必须先解将':'可能争夺要点或反吃'}。`,`本步：${name}（${route}），${reason}`],...(latestProgress&&same(latestProgress.move,result.move)?{commentary:progressLines(view,latestProgress)}:{}),source:'内置 AI',uncertain:hasSecret};}

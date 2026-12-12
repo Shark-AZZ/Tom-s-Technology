@@ -9,12 +9,21 @@ export function profileFor(level){return profiles[level]||profiles.normal;}
 // Built-in opponents use real engine strength limits. Analysis and external AI
 // references retain the unrestricted profiles above.
 export const builtinProfiles={
- easy:{...profiles.easy,depth:3,time:140,pv:1,skill:0},
- normal:{...profiles.normal,depth:7,time:360,pv:1,skill:4},
- hard:{...profiles.hard,depth:16,time:950,pv:1,skill:13},
+ easy:{...profiles.easy,depth:1,time:100,pv:8,skill:0,loss:650,bestChance:.08},
+ normal:{...profiles.normal,depth:3,time:220,pv:6,skill:2,loss:280,bestChance:.28},
+ hard:{...profiles.hard,depth:12,time:850,pv:1,skill:10},
  maximum:{...profiles.maximum,skill:20}
 };
-export function builtinProfileFor(level){return builtinProfiles[level]||builtinProfiles.normal;}
+export function builtinProfileFor(level,adaptive){const p=builtinProfiles[level]||builtinProfiles.normal;if(level!=='normal'||!adaptive)return p;const s=Math.max(0,Math.min(.85,Number(adaptive.strength)||0));return {...p,depth:2+Math.round(s*4),time:180+Math.round(s*220),loss:Math.round(380-s*280),bestChance:.16+s*.4};}
+export function builtinCandidate(analysis,level,{adaptive,rng=Math.random}={}){
+ if(!['easy','normal'].includes(level))return analysis.best;
+ const p=builtinProfileFor(level,adaptive),ranked=[...analysis.rows].filter(r=>Number.isFinite(r.cp)||r.mate!=null).sort((a,b)=>valueOf(b)-valueOf(a));
+ if(!ranked.length)return analysis.best;
+ const pool=ranked.filter(r=>valueOf(r)>=valueOf(ranked[0])-p.loss);
+ if(pool.length<2)return analysis.best;
+ if(rng()<p.bestChance)return pool[0].uci;
+ return pool[1+Math.min(pool.length-2,Math.floor(rng()*(pool.length-1)))].uci;
+}
 export function uciMove(move){return move.from+move.to+(move.promotion||'');}
 export function moveFromUci(uci){return {from:uci.slice(0,2),to:uci.slice(2,4),...(uci[4]?{promotion:uci[4]}:{})};}
 export function valueOf(row){return row.mate!=null?(row.mate>0?100000-Math.abs(row.mate): -100000+Math.abs(row.mate)):row.cp;}

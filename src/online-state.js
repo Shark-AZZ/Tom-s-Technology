@@ -8,17 +8,18 @@ import {concessionResult} from '../server/result.js';
 // The authoritative state is never edited by a local action. Outstanding local
 // operations are reapplied over incoming snapshots until their acknowledgements.
 export function createOnlineState({now=Date.now}={}){
- let base=null;const operations=new Map();
+ let base=null,cached=null,dirty=true;const operations=new Map();
  function receive(next){
   if(!next)return false;
+  if(base?.code===next.code&&base.createdAt===next.createdAt&&next.revision>0&&base.revision===next.revision)return false;
   if(base?.code===next.code&&((next.createdAt||0)<(base.createdAt||0)||(next.createdAt===base.createdAt&&(next.revision||0)<(base.revision||0))))return false;
   const same=base?.code===next.code&&base.createdAt===next.createdAt;
   const views=next.views|| (same&&base.views?base.views.slice(0,next.history.length+1):null);
   if(views&&next.view)views[next.history.length]=next.view;
-  base={...next,views,_receivedAt:now()};return true;
+  base={...next,views,_receivedAt:now()};dirty=true;return true;
  }
- return {get confirmed(){return base;},get pending(){return operations.size>0;},get value(){let value=base;for(const project of operations.values())if(value)value=project(value);return value;},receive,
-  begin(id,project){operations.set(id,project);},patch(update){if(base)base=update(base);},finish(id,next){if(next)receive(next);operations.delete(id);},reset(next=null){operations.clear();base=null;if(next)receive(next);}};
+ return {get confirmed(){return base;},get pending(){return operations.size>0;},get value(){if(dirty){cached=base;for(const project of operations.values())if(cached)cached=project(cached);dirty=false;}return cached;},receive,
+  begin(id,project){operations.set(id,project);dirty=true;},patch(update){if(base){base=update(base);dirty=true;}},finish(id,next){if(next)receive(next);operations.delete(id);dirty=true;},reset(next=null){operations.clear();base=null;cached=null;dirty=true;if(next)receive(next);}};
 }
 function clockAt(s,at){const c=structuredClone(s.clock||{moveTimes:[],turnMs:0,totals:{w:0,b:0}});if(c.runningSince)c.turnMs+=Math.max(0,at-(s._receivedAt||at));c.runningSince=null;return c;}
 function updated(s,patch,at){return {...s,...patch,serverNow:(s.serverNow||at)+Math.max(0,at-(s._receivedAt||at)),_receivedAt:at};}

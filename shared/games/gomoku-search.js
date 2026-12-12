@@ -35,22 +35,22 @@ export function searchGomoku(g,{budget=2300,depth=14,rng=Math.random,onProgress}
   const list=choices(color),f=forcing(list);if(!list.length)return 0;if(f.win)return WIN-ply;if(f.loss)return -WIN+ply+1;if(f.fork)return WIN-ply-2;
   if(n>0&&entry&&entry.depth>=n){if(entry.flag==='exact')return entry.score;if(entry.flag==='lower')alpha=Math.max(alpha,entry.score);else beta=Math.min(beta,entry.score);if(alpha>=beta)return entry.score;}
   const own=Math.max(...list.map(m=>m.own.score)),op=Math.max(...list.map(m=>m.op.score));let candidates=f.moves,stand=-Infinity;
-  if(n<=0){if(q>=8)return own-op*1.08;if(candidates!==list){/* An immediate four must be answered even at the horizon. */}else{stand=own-op*1.08;if(stand>=beta)return stand;alpha=Math.max(alpha,stand);candidates=list.filter(m=>m.own.fours>0).slice(0,6);if(!candidates.length)return stand;}}
+  if(n<=0){if(q>=8)return own-op*1.08;if(candidates!==list){/* An immediate four must be answered even at the horizon. */}else{const danger=op>=45000;stand=danger?-Infinity:own-op*1.08;if(stand>=beta)return stand;alpha=Math.max(alpha,stand);candidates=list.filter(m=>m.own.fours>0||danger&&(m.op.fours>=2||m.op.threes>=2)).slice(0,8);if(!candidates.length)return own-op*1.08;}}
   else if(candidates===list)candidates=list.slice(0,ply<=1?16:10);
   if(entry?.move!=null)candidates.sort((a,b)=>(b.i===entry.move?1:0)-(a.i===entry.move?1:0));
-  let value=stand,best=null;for(const m of candidates){put(m.i,color);let v;try{v=-search(n>0?n-1:0,-beta,-alpha,3-color,ply+1,q+(n<=0?1:0));}finally{take(m.i,color);}if(v>value){value=v;best=m.i;}alpha=Math.max(alpha,v);if(alpha>=beta)break;}
+  let value=stand,best=null,index=0;for(const m of candidates){put(m.i,color);let v;try{const reduced=n>=3&&index>=5&&!m.own.fours&&!m.op.fours&&!m.own.threes&&!m.op.threes;if(reduced){v=-search(n-2,-alpha-1,-alpha,3-color,ply+1,q);if(v>alpha)v=-search(n-1,-beta,-alpha,3-color,ply+1,q);}else v=-search(n>0?n-1:0,-beta,-alpha,3-color,ply+1,q+(n<=0?1:0));}finally{take(m.i,color);}index++;if(v>value){value=v;best=m.i;}alpha=Math.max(alpha,v);if(alpha>=beta)break;}
   if(n>0&&tt.size<80000)tt.set(key,{depth:n,score:value,move:best,flag:value<=original?'upper':value>=beta?'lower':'exact'});return value;
  }
  let roots=choices(g.side==='w'?1:2),color=g.side==='w'?1:2;if(!roots.length)throw Error('没有合法落点');
  const forced=forcing(roots);if(forced.win||forced.fork||forced.moves!==roots)roots=forced.moves;
  else{roots=roots.slice(0,20);if(count<8)for(let i=roots.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));if(Math.abs(roots[i].order-roots[j].order)<2)[roots[i],roots[j]]=[roots[j],roots[i]];}}
- let best=roots[0].i,score=0,ranked=[];
+ let best=roots[0].i,score=0,ranked=[],stable=0;const started=Date.now();
  if(forced.win||forced.fork){score=WIN-(forced.win?1:3);ranked=roots.map(m=>({move:{kind:'place',to:String.fromCharCode(97+m.i%N)+(N-Math.floor(m.i/N))},score}));nodes=1;}
  else for(let n=1;n<=depth;n++){
   const attempt=[];let alpha=-Infinity,complete=true;roots.sort((a,b)=>(b.i===best?1:0)-(a.i===best?1:0));
   for(const m of roots){if(Date.now()>deadline){complete=false;break;}put(m.i,color);let v;try{v=-search(n-1,-Infinity,-alpha,3-color,1);}catch(e){if(e!==timeout)throw e;complete=false;break;}finally{take(m.i,color);}attempt.push({i:m.i,score:v});alpha=Math.max(alpha,v);}
-  if(complete&&attempt.length){attempt.sort((a,b)=>b.score-a.score);best=attempt[0].i;score=attempt[0].score;reached=n;ranked=attempt.map(m=>({move:{kind:'place',to:String.fromCharCode(97+m.i%N)+(N-Math.floor(m.i/N))},score:m.score}));}
-  if(complete&&onProgress){put(best,color);const reply=tt.get((hash>>>0)+','+(hash2>>>0)+':'+(3-color)+':1')?.move;take(best,color);const move={kind:'place',to:String.fromCharCode(97+best%N)+(N-Math.floor(best/N))};onProgress({depth:reached,move,pv:[move,...(reply!=null?[{kind:'place',to:String.fromCharCode(97+reply%N)+(N-Math.floor(reply/N))}]:[])]});}if(!complete||Math.abs(score)>WIN-1000)break;
+  if(complete&&attempt.length){attempt.sort((a,b)=>b.score-a.score);stable=best===attempt[0].i&&Math.abs(score-attempt[0].score)<120?stable+1:0;best=attempt[0].i;score=attempt[0].score;reached=n;ranked=attempt.map(m=>({move:{kind:'place',to:String.fromCharCode(97+m.i%N)+(N-Math.floor(m.i/N))},score:m.score}));}
+  if(complete&&onProgress){put(best,color);const reply=tt.get((hash>>>0)+','+(hash2>>>0)+':'+(3-color)+':1')?.move;take(best,color);const move={kind:'place',to:String.fromCharCode(97+best%N)+(N-Math.floor(best/N))};onProgress({depth:reached,move,pv:[move,...(reply!=null?[{kind:'place',to:String.fromCharCode(97+reply%N)+(N-Math.floor(reply/N))}]:[])]});}if(!complete||Math.abs(score)>WIN-1000)break;if(n>=6&&stable>=3&&Date.now()-started>budget*.6&&(ranked.length===1||ranked[0].score-ranked[1].score>3500))break;
  }
  return {move:{kind:'place',to:String.fromCharCode(97+best%N)+(N-Math.floor(best/N))},score,depth:reached,nodes,rootScores:ranked};
 }

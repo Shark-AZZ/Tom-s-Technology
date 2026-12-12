@@ -4,8 +4,8 @@ export function safeStorage(resolve){
  function clean(force=false){if(cleaned&&!force)return;cleaned=true;for(const key of obsolete)try{disk?.removeItem(key);}catch{}}
  return {
   getItem(key){if(memory.has(key))return memory.get(key);try{return disk?.getItem(key)??null;}catch{return null;}},
-  setItem(key,value){value=String(value);if(memory.get(key)===value)return;memory.set(key,value);try{disk?.setItem(key,value);return;}catch{}clean(true);try{disk?.setItem(key,value);}catch{/* Gameplay continues with this page's memory copy. */}},
-  removeItem(key){memory.set(key,null);try{disk?.removeItem(key);}catch{}},clean
+  setItem(key,value){value=String(value);if(!disk&&memory.get(key)===value)return;memory.set(key,value);try{if(disk){disk.setItem(key,value);memory.delete(key);return;}}catch{}clean(true);try{if(disk){disk.setItem(key,value);memory.delete(key);}}catch{/* Gameplay continues with this page's memory copy. */}},
+  removeItem(key){memory.set(key,null);try{if(disk){disk.removeItem(key);memory.delete(key);}}catch{}},clean
  };
 }
 
