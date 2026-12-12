@@ -1,0 +1,9 @@
+/* Keep text and gradients at a fixed zoom while the lift translates smoothly.
+   Scaling a filtered text layer on every frame made mobile army cards shimmer. */
+.multi-board .multi-piece{filter:none;transform-origin:50% 50%;transition:transform .14s linear}
+.multi-board .multi-piece.lift{transform:translateY(-6%)}
+.multi-board .multi-piece>[data-dom-key=piece-face]{transform-origin:50% 50%;transition:none}
+.multi-board .multi-piece.lift>[data-dom-key=piece-face]{transform:scale(1.17)}
+.multi-board .multi-piece .animal-icon{filter:none}
+.multi-board .multi-piece.pending-piece{filter:none;opacity:.8}
+@media(prefers-reduced-motion:reduce){.multi-board .multi-piece{transition:none}}

@@ -4,9 +4,10 @@ function key(node){return node.nodeType===1?(node.id||node.getAttribute('data-do
 function compatible(a,b){return a&&a.nodeType===b.nodeType&&(a.nodeType!==1||a.tagName===b.tagName)&&key(a)===key(b);}
 function patch(old,next){
  if(old.nodeType!==1){if(old.nodeValue!==next.nodeValue)old.nodeValue=next.nodeValue;return;}
+ const face=next.getAttribute('data-piece-face'),sameFace=face!==null&&face===old.getAttribute('data-piece-face');
  for(const attr of [...old.attributes])if(!next.hasAttribute(attr.name))old.removeAttribute(attr.name);
  for(const attr of next.attributes)if(old.getAttribute(attr.name)!==attr.value)old.setAttribute(attr.name,attr.value);
- children(old,next);
+ if(!sameFace)children(old,next);
 }
 function children(old,next){
  const keyed=new Map([...old.childNodes].filter(key).map(node=>[key(node),node]));let cursor=old.firstChild;
