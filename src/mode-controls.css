@@ -10,4 +10,6 @@
 .refined-levels button:focus-visible,.play-modes>button:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
 @media(max-width:380px){.play-modes{gap:4px}.play-modes>button{font-size:11px}}
 
-.avatar{position:relative}.avatar-settings-mark{position:absolute;right:-3px;bottom:-3px;display:grid;place-items:center;width:17px;height:17px;border:1px solid var(--line);border-radius:50%;font-size:12px;line-height:1;background:var(--panel,#1b3039);color:var(--mint);pointer-events:none}
+/* Small, consistent settings badge with a real gear outline. */
+.avatar{position:relative}.avatar-settings-mark{position:absolute;right:-2px;bottom:-2px;display:grid;place-items:center;width:15px;height:15px;border:1px solid #78958c99;border-radius:50%;background:var(--panel,#1b3039);color:#b0dfcd;box-shadow:0 1px 3px #0002;pointer-events:none}.avatar-settings-mark svg{display:block;width:11px!important;height:11px!important;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+[data-theme=light] .avatar-settings-mark{background:#f0f6f3;color:#426d5e;border-color:#9db9ae}
