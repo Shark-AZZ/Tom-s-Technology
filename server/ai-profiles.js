@@ -1,3 +1,4 @@
+import {sampleReplies} from '../shared/games/reply-choice.js';
 export const profiles={
  easy:{label:'简单',style:'轻松陪练',depth:2,time:100,pv:8,loss:400,bestChance:.12},
  normal:{label:'正常',style:'初级棋友',depth:5,time:240,pv:6,loss:150,bestChance:.45},
@@ -27,7 +28,8 @@ export function builtinCandidate(analysis,level,{adaptive,rng=Math.random}={}){
  if(!ranked.length)return analysis.best;
  const pool=ranked.filter(r=>valueOf(r)>=valueOf(ranked[0])-p.loss);
  if(ranked[0].mate>0)return ranked[0].uci;
- if(pool.length<2)return analysis.best;
+ if(pool.length<2)return adaptive?ranked[0].uci:analysis.best;
+ if(adaptive?.recent?.length)return sampleReplies(pool,{score:valueOf,id:r=>r.uci,window:Math.min(p.loss,level==='hard'?18:35),target:p.supportWin?p.target:undefined,recent:adaptive.recent,rng}).uci;
  if(p.supportWin&&ranked[0].mate==null){
   const gap=row=>Math.abs(valueOf(row)-p.target),nearest=Math.min(...pool.map(gap));
   const safe=pool.filter(row=>gap(row)<=nearest+6);

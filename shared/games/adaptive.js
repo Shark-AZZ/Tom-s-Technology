@@ -37,3 +37,9 @@ export function adaptiveSearch(strength=.25,level='normal'){
  if(level==='hard')return {depth:3+Math.round(s*3),ms:350+Math.round(s*700),qDepth:s>.65?3:1,noise:Math.round(80*(1-s)),bestChance:.65+s*.35};
  return {depth:2+Math.floor(s*3.8),ms:180+Math.round(s*600),qDepth:s>.7?2:s>.45?1:0,noise:Math.round(340-s*300),bestChance:.18+s*.65};
 }
+
+export function opponentProfile(mode,level,opponent){
+ if(level==='maximum')return undefined;
+ if(mode==='ai')return opponent.profile(level);
+ if(mode==='battle')return {level,strength:{easy:.12,normal:.45,hard:.8}[level]};
+}

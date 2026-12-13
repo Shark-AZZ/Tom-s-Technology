@@ -28,7 +28,7 @@ const windows=[],cellWindows=Array.from({length:SIZE},()=>[]),windowWeights=[0,2
 for(let y=0;y<N;y++)for(let x=0;x<N;x++)for(const [dx,dy] of dirs)if(inside(x+dx*4,y+dy*4)){const cells=Array.from({length:5},(_,k)=>(y+dy*k)*N+x+dx*k),id=windows.length;windows.push(cells);for(const i of cells)cellWindows[i].push(id);}
 let seed=0x51f15e;function randomHash(){seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return seed>>>0;}
 const hashes=Array.from({length:SIZE},()=>[0,randomHash(),randomHash()]),hashes2=Array.from({length:SIZE},()=>[0,randomHash(),randomHash()]);
-export function searchGomoku(g,{budget=2300,depth=14,rng=Math.random,onProgress,beam=22,qDepth=8,proofDepth=24,exactRoots=false,guard=false,adaptiveTime=false,style}={}){
+export function searchGomoku(g,{budget=2300,depth=14,rng=Math.random,onProgress,beam=22,qDepth=8,proofDepth=24,exactRoots=false,guard=false,adaptiveTime=false,style,openingTier}={}){
  if(g.hidden)throw Error('暗子使用可见局面搜索');
  const board=Int8Array.from(g.grid,p=>p?.color==='w'?1:p?2:0),near=new Int16Array(SIZE),cache=[null,Array(SIZE),Array(SIZE)],timeout={},tt=new Map();let deadline=Date.now()+Math.max(0,budget);
  const counts=[null,new Int8Array(windows.length),new Int8Array(windows.length)];let boardScore=0;const windowScore=id=>counts[1][id]&&counts[2][id]?0:counts[1][id]?windowWeights[counts[1][id]]:-windowWeights[counts[2][id]];
@@ -70,6 +70,12 @@ export function searchGomoku(g,{budget=2300,depth=14,rng=Math.random,onProgress,
  }
  const color=g.side==='w'?1:2,toMove=i=>({kind:'place',to:String.fromCharCode(97+i%N)+(N-Math.floor(i/N))});
  const initialChoices=choices(color),initialForced=forcing(initialChoices);
+ if(count===0&&openingTier){
+  // In freestyle the central nine intersections all leave ample room to build in four directions.
+  const rootScores=[112,97,111,113,127,96,98,126,128].map((i,j)=>({move:toMove(i),score:j===0?30:j<5?12:0}));
+  const move=rootScores[0].move;onProgress?.({depth:1,move,pv:[move]});
+  return {move,score:30,depth:1,nodes:1,rootScores};
+ }
  if(count===0){
   const move=toMove(112);onProgress?.({depth:1,move,pv:[move]});
   return {move,score:0,depth:1,nodes:1,rootScores:[{move,score:0}]};
@@ -113,6 +119,13 @@ export function searchGomoku(g,{budget=2300,depth=14,rng=Math.random,onProgress,
   const expand=row=>{const i=(N-Number(row.move.to.slice(1)))*N+row.move.to.charCodeAt(0)-97;return orbit(i).map(j=>({move:toMove(j),score:row.score}));};
   ranked=ranked.flatMap(expand);
   const equivalent=orbit(best);best=equivalent[Math.floor(rng()*equivalent.length)];
+ }
+ if(style&&openingTier){
+  for(const row of ranked){
+   const i=(N-Number(row.move.to.slice(1)))*N+row.move.to.charCodeAt(0)-97;
+   const attack=point(i,color).score,block=point(i,3-color).score;
+   row.blockBias=(block-attack)/(24+block+attack);
+  }
  }
  return {move:{kind:'place',to:String.fromCharCode(97+best%N)+(N-Math.floor(best/N))},score,depth:reached,nodes:nodes+proofNodes,rootScores:ranked,proven:!!(forced.win||forced.fork)};
 }
