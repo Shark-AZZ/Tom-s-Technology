@@ -21,11 +21,11 @@ test('the browser respects a weakened engines bestmove instead of replacing it w
  Object.defineProperty(globalThis,'Worker',{configurable:true,value:class{postMessage(c){queueMicrotask(()=>{const text=c==='uci'?'uciok':c==='isready'?'readyok':c.startsWith('go')?'info depth 3 score cp 30 pv e2e4\nbestmove a2a3':null;if(text)this.onmessage({data:text});});}terminate(){}}});
  try{assert.deepEqual((await builtinMove(new Chess().fen(),'easy',{rng:()=>.99})).move,{from:'a2',to:'a3'});}finally{names.forEach((k,i)=>saved[i]?Object.defineProperty(globalThis,k,saved[i]):delete globalThis[k]);}
 });
-test('custom-game beginner plays short-sightedly while normal spots a direct recapture',()=>{
+test('beginner avoids an obvious material giveaway while normal calculates deeper',()=>{
  const g=createGame({kind:'xiangqi'});g.grid.fill(null);
  for(const [sq,color,type] of [['e1','w','k'],['e10','b','k'],['e5','w','p'],['a3','w','r'],['a5','b','p'],['b5','b','r']])g.grid[locate(g,sq)]=piece(color,type);
  g.side='w';g.phase='play';g.initial=g.raw();
- const easy=searchPosition(g,'easy',{budget:800,rng:()=>0});assert.equal(easy.depth,1);assert.deepEqual([easy.move.from,easy.move.to],['a3','a5']);
+ const easy=searchPosition(g,'easy',{budget:800,rng:()=>0});assert.equal(easy.depth,1);assert.ok(!(easy.move.from==='a3'&&easy.move.to==='a5'));
  const normal=searchPosition(g,'normal',{budget:800,rng:()=>0});assert.ok(normal.depth>=2);assert.ok(!(normal.move.from==='a3'&&normal.move.to==='a5'));
 });
 test('beginner tolerates a small loss, normal restricts errors, hard and maximum never randomize',()=>{

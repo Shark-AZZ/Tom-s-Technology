@@ -9,8 +9,8 @@ export function playerEvidence(view,action,move={}){
   for(let i=0;i<225;i++)if(!board[i]){const a=gomokuThreat(board,i,color),b=gomokuThreat(board,i,3-color);best=Math.max(best,Math.max(a.score,b.score*1.08)+a.score*.15);danger||=b.five;}
   if(own.five)return {purpose:1,technique:true};if(danger)return {purpose:enemy.five ? .95 : 0,technique:enemy.five};
   const score=Math.max(own.score,enemy.score*1.08)+own.score*.15;
-  return {purpose:clamp(.25+.55*score/Math.max(1,best)),technique:own.fours>=2||own.threes>=2||enemy.fours>=2};
+  return {purpose:clamp(.25+.55*score/Math.max(1,best)),attack:own.score/(own.score+enemy.score+1),defense:enemy.score/(own.score+enemy.score+1),technique:own.fours>=2||own.threes>=2||enemy.fours>=2};
  }
  if(move.promotion||/[+#]/.test(move.san||''))return {purpose:.9,technique:true};
- if(move.captured)return {purpose:.7,technique:true};if(view.check)return {purpose:.7};return {};
+ if(move.captured)return {attack:1};if(view.check)return {purpose:.7,defense:1};return {};
 }

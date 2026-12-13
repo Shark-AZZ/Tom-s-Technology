@@ -7,6 +7,12 @@ import {createGame} from '../shared/games/index.js';
 import {piece,locate,sameAction} from '../shared/games/common.js';
 import {searchPosition} from '../shared/games/search.js';
 import {maximumBudget} from '../shared/games/think-budget.js';
+
+test('maximum native search extends an unsettled losing position beyond its initial work budget and remains cancellable',async t=>{
+ t.mock.timers.enable({apis:['setTimeout','Date'],now:1000});const commands=[];
+ const pending=analyzeUci(line=>({close(){},send(command){commands.push(command);if(command==='uci')line('uciok');else if(command==='isready')line('readyok');else if(command==='go infinite')line('info depth 4 score cp -350 pv e2e4 e7e5');else if(command==='stop')line('bestmove e2e4');}}),'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1','maximum',{time:100});
+ t.mock.timers.tick(100);assert.ok(commands.includes('go infinite'));assert.equal(commands.includes('stop'),false);t.mock.timers.tick(200);await pending;assert.ok(commands.includes('stop'));
+});
 test('search identities retain cover, en-passant and quiet-rule state while ignoring physical IDs',()=>{
  const g=createGame({kind:'xiangqi'}),original=searchPositionKeys(g);g.grid=g.grid.map(p=>p?{...p,id:'other-id'}:p);assert.deepEqual(searchPositionKeys(g),original);
  g.quiet++;assert.equal(searchPositionKeys(g).repetition,original.repetition);assert.notEqual(searchPositionKeys(g).search,original.search);g.quiet--;
