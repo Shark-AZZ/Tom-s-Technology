@@ -8,6 +8,17 @@ import {playerEvidence} from '../shared/games/player-evidence.js';
 import {adaptiveSearch} from '../shared/games/adaptive.js';
 import {builtinCandidate,builtinProfileFor} from '../server/ai-profiles.js';
 
+test('empty maximum gomoku opens immediately and opposite corners of a symmetric reply have equal evaluations',()=>{
+ const g=createGame({kind:'gomoku'}),opening=searchPosition(g,'maximum');
+ assert.equal(opening.move.to,'h8');assert.equal(opening.nodes,1);
+ g.move(opening.move);
+ const run=rng=>searchPosition(g,'maximum',{depth:2,budget:500,rng});
+ const left=run(()=>0),right=run(()=>.99);
+ assert.notEqual(left.move.to,right.move.to);
+ assert.equal(left.score,right.score);
+ assert.equal(left.rootScores.find(r=>r.move.to===right.move.to)?.score,left.score);
+});
+
 test('hidden human tiers can allocate their own sampled budget without a caller override',async()=>{
  const g=createGame({kind:'jungle',hidden:true}),r=await analyzeGame(g.view('w'),'normal',{adaptive:{strength:.1}});assert.ok(g.moves({verbose:true}).some(m=>m.to===r.move.to&&m.kind===r.move.kind));
 });

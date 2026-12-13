@@ -28,7 +28,7 @@ const windows=[],cellWindows=Array.from({length:SIZE},()=>[]),windowWeights=[0,2
 for(let y=0;y<N;y++)for(let x=0;x<N;x++)for(const [dx,dy] of dirs)if(inside(x+dx*4,y+dy*4)){const cells=Array.from({length:5},(_,k)=>(y+dy*k)*N+x+dx*k),id=windows.length;windows.push(cells);for(const i of cells)cellWindows[i].push(id);}
 let seed=0x51f15e;function randomHash(){seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return seed>>>0;}
 const hashes=Array.from({length:SIZE},()=>[0,randomHash(),randomHash()]),hashes2=Array.from({length:SIZE},()=>[0,randomHash(),randomHash()]);
-export function searchGomoku(g,{budget=2300,depth=14,rng=Math.random,onProgress,beam=22,qDepth=8,proofDepth=24,exactRoots=false,guard=false,adaptiveTime=false}={}){
+export function searchGomoku(g,{budget=2300,depth=14,rng=Math.random,onProgress,beam=22,qDepth=8,proofDepth=24,exactRoots=false,guard=false,adaptiveTime=false,style}={}){
  if(g.hidden)throw Error('暗子使用可见局面搜索');
  const board=Int8Array.from(g.grid,p=>p?.color==='w'?1:p?2:0),near=new Int16Array(SIZE),cache=[null,Array(SIZE),Array(SIZE)],timeout={},tt=new Map();let deadline=Date.now()+Math.max(0,budget);
  const counts=[null,new Int8Array(windows.length),new Int8Array(windows.length)];let boardScore=0;const windowScore=id=>counts[1][id]&&counts[2][id]?0:counts[1][id]?windowWeights[counts[1][id]]:-windowWeights[counts[2][id]];
@@ -70,17 +70,34 @@ export function searchGomoku(g,{budget=2300,depth=14,rng=Math.random,onProgress,
  }
  const color=g.side==='w'?1:2,toMove=i=>({kind:'place',to:String.fromCharCode(97+i%N)+(N-Math.floor(i/N))});
  const initialChoices=choices(color),initialForced=forcing(initialChoices);
+ if(count===0){
+  const move=toMove(112);onProgress?.({depth:1,move,pv:[move]});
+  return {move,score:0,depth:1,nodes:1,rootScores:[{move,score:0}]};
+ }
+ // With a single center stone all rotations and reflections of a reply have identical value.
+ const centerReply=count===1&&!!board[112];
+ function orbit(i){
+  const x=i%N-7,y=Math.floor(i/N)-7;
+  return [...new Set([[x,y],[x,-y],[-x,y],[-x,-y],[y,x],[y,-x],[-y,x],[-y,-x]].map(([a,b])=>(b+7)*N+a+7))];
+ }
  if(!initialForced.win&&!initialForced.fork&&initialForced.moves!==initialChoices&&initialForced.moves.length===1){const move=toMove(initialForced.moves[0].i);onProgress?.({depth:1,move,pv:[move]});return {move,score:0,depth:1,nodes:1,rootScores:[{move,score:0}],mandatory:true,proven:false};}
  let proof=null,enemyProof=null;
- if(budget>20&&proofDepth>0)try{proof=forcingWin(color,proofDepth);if(!proof)proof=forcingWin(color,Math.min(11,proofDepth),true);if(!proof)enemyProof=forcingWin(3-color,Math.min(11,proofDepth),true);}catch(e){if(e!==timeout)throw e;}
+ if(count>=4&&budget>20&&proofDepth>0)try{proof=forcingWin(color,proofDepth);if(!proof)proof=forcingWin(color,Math.min(11,proofDepth),true);if(!proof)enemyProof=forcingWin(3-color,Math.min(11,proofDepth),true);}catch(e){if(e!==timeout)throw e;}
  if(proof){const move=toMove(proof[0]),score=WIN-proof.length,pv=proof.map(toMove);onProgress?.({depth:proof.length,move,pv,proven:true});return {move,score,depth:proof.length,nodes:nodes+proofNodes,rootScores:[{move,score}],proven:true};}
  let roots=initialChoices;if(!roots.length)throw Error('没有合法落点');
  const forced=forcing(roots);if(forced.win||forced.fork||forced.moves!==roots)roots=forced.moves;
- else{roots=roots.filter((m,i)=>i<beam||enemyProof?.includes(m.i));if(count<8)for(let i=roots.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));if(Math.abs(roots[i].order-roots[j].order)<2)[roots[i],roots[j]]=[roots[j],roots[i]];}}
+ else{
+  if(style){
+   const caution=Math.max(-1,Math.min(1,(style.attack??.5)-(style.defense??.5)));
+   for(const m of roots)m.order+=caution*(m.op.score-m.own.score)*.18;
+   roots.sort((a,b)=>b.order-a.order);
+  }
+  if(centerReply){const seen=new Set();roots=roots.filter(m=>{const key=Math.min(...orbit(m.i));if(seen.has(key))return false;seen.add(key);return true;});}
+  roots=roots.filter((m,i)=>i<beam||enemyProof?.includes(m.i));if(count<8)for(let i=roots.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));if(Math.abs(roots[i].order-roots[j].order)<2)[roots[i],roots[j]]=[roots[j],roots[i]];}}
  // Verify candidate safety against a real continuous-threat reply before
  // trusting a horizon score. Timeouts never count as a refutation.
  const losing=new Set(),defenseDeadline=Math.min(deadline,started+Math.min(1400,budget*.4));
- if(budget>200&&proofDepth>0&&!forced.win&&!forced.fork)for(const m of roots){if(Date.now()>=defenseDeadline)break;proofDeadline=Math.min(defenseDeadline,Date.now()+Math.max(12,Math.min(65,budget*.025)));put(m.i,color);try{if(forcingWin(3-color,Math.min(11,proofDepth),true))losing.add(m.i);}catch(e){if(e!==timeout)throw e;}finally{take(m.i,color);}}
+ if(count>=4&&budget>200&&proofDepth>0&&!forced.win&&!forced.fork)for(const m of roots){if(Date.now()>=defenseDeadline)break;proofDeadline=Math.min(defenseDeadline,Date.now()+Math.max(12,Math.min(65,budget*.025)));put(m.i,color);try{if(forcingWin(3-color,Math.min(11,proofDepth),true))losing.add(m.i);}catch(e){if(e!==timeout)throw e;}finally{take(m.i,color);}}
  if(losing.size&&losing.size<roots.length)roots=roots.filter(m=>!losing.has(m.i));
  if(guard&&!forced.win&&!forced.fork){const safe=[];for(const m of roots){put(m.i,color);try{if(!choices(3-color).some(r=>r.own.five||r.own.fours>=2))safe.push(m);}finally{take(m.i,color);}}if(safe.length)roots=safe;}
  let best=roots[0].i,score=0,ranked=[],stable=0;
@@ -89,7 +106,13 @@ export function searchGomoku(g,{budget=2300,depth=14,rng=Math.random,onProgress,
   const attempt=[];let alpha=-Infinity,complete=true;roots.sort((a,b)=>(b.i===best?1:0)-(a.i===best?1:0));
   for(const m of roots){if(Date.now()>deadline){complete=false;break;}put(m.i,color);let v;try{v=-search(n-1,-Infinity,exactRoots?Infinity:-alpha,3-color,1);}catch(e){if(e!==timeout)throw e;complete=false;break;}finally{take(m.i,color);}attempt.push({i:m.i,score:v});alpha=Math.max(alpha,v);}
   if(complete&&attempt.length){attempt.sort((a,b)=>b.score-a.score);stable=best===attempt[0].i&&Math.abs(score-attempt[0].score)<120?stable+1:0;best=attempt[0].i;score=attempt[0].score;reached=n;ranked=attempt.map(m=>({move:{kind:'place',to:String.fromCharCode(97+m.i%N)+(N-Math.floor(m.i/N))},score:m.score}));}
-  if(complete&&onProgress){put(best,color);const reply=tt.get((hash>>>0)+','+(hash2>>>0)+':'+(3-color))?.move;take(best,color);const move={kind:'place',to:String.fromCharCode(97+best%N)+(N-Math.floor(best/N))};onProgress({depth:reached,move,pv:[move,...(reply!=null?[{kind:'place',to:String.fromCharCode(97+reply%N)+(N-Math.floor(reply/N))}]:[])]});}if(adaptiveTime&&complete&&n>=2&&(stable<3||score<-3500)&&Date.now()-started>budget*.5)deadline=Math.min(started+budget*3,Math.max(deadline,Date.now()+budget*.65));if(!complete)break;if(n>=6&&stable>=3&&Date.now()-started>budget*.6&&(ranked.length===1||ranked[0].score-ranked[1].score>3500))break;
+  if(complete&&onProgress){put(best,color);const reply=tt.get((hash>>>0)+','+(hash2>>>0)+':'+(3-color))?.move;take(best,color);const move={kind:'place',to:String.fromCharCode(97+best%N)+(N-Math.floor(best/N))};onProgress({depth:reached,move,pv:[move,...(reply!=null?[{kind:'place',to:String.fromCharCode(97+reply%N)+(N-Math.floor(reply/N))}]:[])]});}if(adaptiveTime&&count>=4&&complete&&n>=2&&(stable<3||score<-3500)&&Date.now()-started>budget*.5)deadline=Math.min(started+budget*3,Math.max(deadline,Date.now()+budget*.65));if(!complete)break;if(n>=6&&stable>=3&&Date.now()-started>budget*.6&&(ranked.length===1||ranked[0].score-ranked[1].score>3500))break;
+ }
+ if(centerReply){
+  if(!ranked.length)ranked=[{move:toMove(best),score}];
+  const expand=row=>{const i=(N-Number(row.move.to.slice(1)))*N+row.move.to.charCodeAt(0)-97;return orbit(i).map(j=>({move:toMove(j),score:row.score}));};
+  ranked=ranked.flatMap(expand);
+  const equivalent=orbit(best);best=equivalent[Math.floor(rng()*equivalent.length)];
  }
  return {move:{kind:'place',to:String.fromCharCode(97+best%N)+(N-Math.floor(best/N))},score,depth:reached,nodes:nodes+proofNodes,rootScores:ranked,proven:!!(forced.win||forced.fork)};
 }

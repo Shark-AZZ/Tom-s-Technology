@@ -26,9 +26,17 @@ export function builtinCandidate(analysis,level,{adaptive,rng=Math.random}={}){
  const p=builtinProfileFor(level,adaptive),ranked=[...analysis.rows].filter(r=>Number.isFinite(r.cp)||r.mate!=null).sort((a,b)=>valueOf(b)-valueOf(a));
  if(!ranked.length)return analysis.best;
  const pool=ranked.filter(r=>valueOf(r)>=valueOf(ranked[0])-p.loss);
+ if(ranked[0].mate>0)return ranked[0].uci;
  if(pool.length<2)return analysis.best;
- if(p.supportWin&&ranked[0].mate==null)return pool.reduce((a,b)=>Math.abs(valueOf(a)-p.target)<=Math.abs(valueOf(b)-p.target)?a:b).uci;
- if(rng()<p.bestChance)return pool[0].uci;
+ if(p.supportWin&&ranked[0].mate==null){
+  const gap=row=>Math.abs(valueOf(row)-p.target),nearest=Math.min(...pool.map(gap));
+  const safe=pool.filter(row=>gap(row)<=nearest+6);
+  return safe[Math.floor(rng()*safe.length)].uci;
+ }
+ if(rng()<p.bestChance){
+  const equivalent=adaptive?pool.filter(row=>valueOf(row)>=valueOf(pool[0])-5):[pool[0]];
+  return equivalent[Math.floor(rng()*equivalent.length)].uci;
+ }
  return pool[1+Math.min(pool.length-2,Math.floor(rng()*(pool.length-1)))].uci;
 }
 export function uciMove(move){return move.from+move.to+(move.promotion||'');}
