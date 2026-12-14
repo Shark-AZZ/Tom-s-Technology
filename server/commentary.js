@@ -1,6 +1,6 @@
 import {Chess} from 'chess.js';
 import {moveFromUci,uciMove} from './ai-profiles.js';
-export const pieceNames={p:'小兵',n:'马',b:'象',r:'车',q:'后',k:'王'};
+export const pieceNames={p:'兵',n:'马',b:'象',r:'车',q:'后',k:'王'};
 const names=pieceNames;
 export function namedMove(move){return `${names[move.piece]||'棋子'}（${move.from} → ${move.to}）`;}
 export function explainMove(fen,move,row){

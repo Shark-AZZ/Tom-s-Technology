@@ -6,8 +6,8 @@ import {explainHint,explainMove,normalizeCommentary} from '../server/commentary.
 import {createStudy} from '../src/study-ui.js';
 test('hint and battle moves name the actual piece instead of SAN',()=>{
  const fen=new Chess().fen(),hint=explainHint(fen,{best:'e2e4',rows:[{uci:'e2e4',pv:['e2e4','e7e5']}]});
- assert.match(hint,/^建议 小兵（e2 → e4）/);assert.ok(!hint.includes('建议 e4'));
- const lines=explainMove(fen,{from:'g1',to:'f3'},{pv:['g1f3','d7d5']});assert.match(lines[2],/^本步：马（g1 → f3）/);assert.match(lines[1],/小兵（d7 → d5）/);
+ assert.match(hint,/^建议 兵（e2 → e4）/);assert.ok(!hint.includes('建议 e4'));
+ const lines=explainMove(fen,{from:'g1',to:'f3'},{pv:['g1f3','d7d5']});assert.match(lines[2],/^本步：马（g1 → f3）/);assert.match(lines[1],/兵（d7 → d5）/);
  assert.equal(normalizeCommentary({self:'发展',opponent:'应对',action:'Nf3'},lines)[2],lines[2]);
 });
 test('arrow endpoints stay aligned with squares in either board orientation',()=>{

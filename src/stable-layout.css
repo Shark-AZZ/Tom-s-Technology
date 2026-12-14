@@ -52,6 +52,7 @@ html{overflow-y:scroll;scrollbar-gutter:stable}
 
 /* Every face is sized against its own station, rather than the screen width. */
 .multi-board .multi-piece{min-width:0;min-height:0;max-width:100%;max-height:100%}
+.multi-board .token,.multi-board .covered-token{white-space:nowrap;overflow:hidden;line-height:1}
 .multi-board.kind-xiangqi .token{height:auto;aspect-ratio:1;max-height:100%;width:83%;display:grid;place-items:center;line-height:1}
 .multi-board.kind-gomoku .stone{aspect-ratio:1;height:auto;max-height:100%}
 @supports(font-size:1cqw){

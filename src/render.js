@@ -1,3 +1,4 @@
+import {prepareBoardMotion} from './board-motion.js';
 // Keep the board, square buttons and decoded piece images alive across status,
 // selection and connection updates. Replacing app.innerHTML caused mobile flashes.
 function key(node){return node.nodeType===1?(node.id||node.getAttribute('data-dom-key')||node.getAttribute('data-sq')||node.getAttribute('data-player')):null;}
@@ -10,6 +11,7 @@ function patch(old,next){
  if(!sameFace)children(old,next);
 }
 function children(old,next){
+ const transient=[...old.childNodes].filter(node=>node.nodeType===1&&node.hasAttribute('data-transient-motion'));for(const node of transient)node.remove();
  const keyed=new Map([...old.childNodes].filter(key).map(node=>[key(node),node]));let cursor=old.firstChild;
  for(const desired of [...next.childNodes]){
   let current=key(desired)?keyed.get(key(desired)):cursor;
@@ -18,5 +20,6 @@ function children(old,next){
   cursor=current.nextSibling;
  }
  while(cursor){const next=cursor.nextSibling;cursor.remove();cursor=next;}
+ for(const node of transient)old.append(node);
 }
-export function renderApp(root,html){const template=root.ownerDocument.createElement('template');template.innerHTML=html;children(root,template.content);}
+export function renderApp(root,html){const template=root.ownerDocument.createElement('template');template.innerHTML=html;const motion=prepareBoardMotion(root,template.content);children(root,template.content);motion();}
