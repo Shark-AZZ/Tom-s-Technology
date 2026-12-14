@@ -1,12 +1,14 @@
 .avatar.turn-glow{position:relative}
 .game .avatar>svg.turn-avatar-orbit{position:absolute;inset:-8px;width:calc(100% + 16px);height:calc(100% + 16px);overflow:visible;pointer-events:none;opacity:0;fill:none;stroke-linecap:round;--orbit-light:#96edbd;--orbit-head:#f3ffdf}
 .game .avatar.turn-glow>svg.turn-avatar-orbit{opacity:1}
-.turn-orbit-track{stroke:var(--orbit-light);stroke-width:1.6;opacity:.85}
-.turn-orbit-glow{stroke:var(--orbit-light);stroke-width:5;opacity:.55;filter:blur(1.5px)}
-.turn-orbit-sweep{stroke:var(--orbit-head);stroke-width:2.6;opacity:1;stroke-dasharray:9 41 9 41;stroke-dashoffset:0;animation:turn-avatar-flow 3.2s linear infinite;animation-play-state:paused}
-.avatar.turn-glow .turn-orbit-sweep{animation-play-state:running}
+.turn-orbit-track{stroke:var(--orbit-light);stroke-width:1.2;opacity:.42}
+.turn-orbit-glow{stroke:var(--orbit-light);stroke-width:5.5;opacity:.26;filter:blur(2.2px)}
+.turn-orbit-bloom{stroke:var(--orbit-light);stroke-width:6;opacity:.6;filter:blur(1.8px);stroke-dasharray:12 38 12 38;animation:turn-avatar-bloom-flow 3.2s linear infinite;animation-play-state:paused}
+.turn-orbit-sweep{stroke:var(--orbit-head);stroke-width:3.2;opacity:.72;filter:blur(.9px);stroke-dasharray:9 41 9 41;stroke-dashoffset:0;animation:turn-avatar-flow 3.2s linear infinite;animation-play-state:paused}
+.avatar.turn-glow .turn-orbit-sweep,.avatar.turn-glow .turn-orbit-bloom{animation-play-state:running}
 @keyframes turn-avatar-flow{from{stroke-dashoffset:0}to{stroke-dashoffset:-100}}
-@media(prefers-reduced-motion:reduce){.turn-orbit-sweep{animation:none!important}}
+@keyframes turn-avatar-bloom-flow{from{stroke-dashoffset:1.5}to{stroke-dashoffset:-98.5}}
+@media(prefers-reduced-motion:reduce){.turn-orbit-sweep,.turn-orbit-bloom{animation:none!important}}
 
 [data-theme=light] .game .avatar>svg.turn-avatar-orbit{--orbit-light:#32865a;--orbit-head:#65ad7d}
 .board-edge-lights.turn-edges::before,.board-edge-lights.turn-edges::after{content:'';position:absolute;top:0;bottom:0;width:3px;z-index:9;pointer-events:none;border-radius:4px;opacity:var(--turn-edge-opacity,0);transition:opacity .5s linear;background:repeating-linear-gradient(to bottom,transparent 0px,transparent 19px,#99e8b8 32px,#ecf9ce 41px,transparent 56px,transparent 72px);background-size:100% 72px;box-shadow:0 0 6px #9ce9b54d;animation:turn-edge-flow 6s linear infinite reverse}

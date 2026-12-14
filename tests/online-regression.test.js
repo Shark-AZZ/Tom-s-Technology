@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createGame} from '../shared/games/index.js';
-import {projectMove,projectResign,projectResponse} from '../src/online-state.js';
+import {createOnlineState,projectMove,projectResign,projectResponse} from '../src/online-state.js';
 import {preparedPosition} from '../server/prepared-position.js';
 import {other} from '../shared/games/common.js';
 
@@ -12,6 +12,9 @@ test('optimistic finishing moves and resignation use the current server-relative
  const g=createGame();for(const m of ['f3','e5','g4'])g.move(m);const s=snapshot(g);
  assert.equal(projectMove(s,{from:'d8',to:'h4'},'b',5300).endedAt,1300);
  assert.equal(projectResign(s,'b',5300).endedAt,1300);
+});
+test('rooms sharing digits and a timestamp cannot reuse another room’s cached review frames',()=>{
+ const g=createGame({kind:'jungle'}),first={...snapshot(g),roomId:'first'},ledger=createOnlineState();ledger.receive(first);ledger.receive({...first,roomId:'second',views:null,view:{...first.view,history:[]}});assert.equal(ledger.value.roomId,'second');assert.equal(ledger.value.views,null);
 });
 test('undo immediately restores the active color and recalculates completed move times',()=>{
  const g=createGame();for(const m of ['e4','e5','Nf3'])g.move(m);const s=snapshot(g),q={id:'undo',kind:'undo',count:1,from:'w'};s.pending=q;s.clock={...s.clock,moveTimes:[500,800,900],totals:{w:1400,b:800},runningSince:null};

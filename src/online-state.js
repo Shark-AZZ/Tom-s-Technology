@@ -12,9 +12,10 @@ export function createOnlineState({now=Date.now}={}){
  let base=null,cached=null,dirty=true;const operations=new Map();
  function receive(next){
   if(!next)return false;
-  if(base?.code===next.code&&base.createdAt===next.createdAt&&next.revision>0&&base.revision===next.revision)return false;
-  if(base?.code===next.code&&((next.createdAt||0)<(base.createdAt||0)||(next.createdAt===base.createdAt&&(next.revision||0)<(base.revision||0))))return false;
-  const same=base?.code===next.code&&base.createdAt===next.createdAt;
+  const identity=base?.code===next.code&&(!base.roomId||!next.roomId||base.roomId===next.roomId);
+  if(identity&&base.createdAt===next.createdAt&&next.revision>0&&base.revision===next.revision)return false;
+  if(identity&&((next.createdAt||0)<(base.createdAt||0)||(next.createdAt===base.createdAt&&(next.revision||0)<(base.revision||0))))return false;
+  const same=identity&&base.createdAt===next.createdAt;
   const views=next.views|| (same&&base.views?base.views.slice(0,next.history.length+1):null);
   if(views&&next.view)views[next.history.length]=next.view;
   base={...next,views,_receivedAt:now()};dirty=true;return true;

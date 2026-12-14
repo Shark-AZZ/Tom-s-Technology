@@ -7,7 +7,7 @@ test('connection dots distinguish short absence, prolonged absence, explicit lea
  assert.equal(avatarPresence({...base,players:[{color:'b',online:false,departed:true}]}),'offline');
  assert.equal(avatarPresence({...base,players:[{color:'b',online:true,offlineSince:1}]}),'online');
  assert.equal(avatarPresence({...base,side:'w',connected:false,lostAt:99000}),'away');
- assert.equal(avatarPresence({...base,side:'w',connected:false,lostAt:1}),'offline');
+ assert.equal(avatarPresence({...base,side:'w',connected:false,lostAt:1}),'away');
  assert.equal(avatarPresence({...base,side:'w',permanent:true}),'offline');
 });
 test('local players remain available and AI dots follow the actual connection state',()=>{

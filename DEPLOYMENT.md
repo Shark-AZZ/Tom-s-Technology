@@ -14,7 +14,7 @@ powershell -File .\deploy\windows\setup.ps1 -Destination E:\BoardGamesNext\app
 
 面板验证公网地址后签名发布，网页打开或刷新会读取并验证最新地址。安装脚本生成本机签名身份并更新源码中的 shared/discovery-config.json 公共配置；自行安装后须将对应的公共配置发布到自己的 Pages。data/discovery-key.json 是私钥，不可上传或分享。
 
-升级时先在面板停止服务，更新程序文件后启动；保留 data、runtime.env、panel-config.json。服务器保存房间、计时、提示额度和随机布局记录；双方均离线后房间保留一分钟。不要公开 data。
+升级时先在面板停止服务，更新程序文件后启动；保留 data、runtime.env、panel-config.json。服务器保存房间、计时、提示额度和随机布局记录；双方确认关闭后房间保留三分钟；双方主动离开则立即释放。新版服务新增私密房间协议，部署时需同步更新前后端；保留 data/room-access.key。不要公开 data。
 
 ## AI
 

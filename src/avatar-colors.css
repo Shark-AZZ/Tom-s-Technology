@@ -18,6 +18,10 @@
 .avatar.gomoku-avatar[data-piece-color=black]{--avatar-stone:#172a34;--avatar-stone-edge:#9cb6c0}
 .avatar.gomoku-avatar[data-piece-color=white]{--avatar-stone:#e5f1ee;--avatar-stone-edge:#bbd2d2}
 .avatar[data-piece-color] .gomoku-emblem{padding:4px;filter:drop-shadow(0 1px 1px #0002)}
+.avatar[data-presence=online]{--presence-color:#7fb768;--presence-head:#d0f2ad}
+.avatar[data-presence=away]{--presence-color:#e1bc55;--presence-head:#fff0b4}
+.avatar[data-presence=offline]{--presence-color:#d27575;--presence-head:#ffd5cc}
+.game .avatar .avatar-status{display:block;visibility:visible;opacity:1;z-index:4;background:var(--presence-color,#7fb768);line-height:0;box-shadow:0 0 0 1px #182b3033,0 1px 3px #0003}
 .gomoku-emblem .avatar-orbit{display:none}
 .avatar[data-piece-color] .gomoku-emblem .avatar-grid{stroke:#bed3d5;stroke-width:1.9;opacity:.85;stroke-linecap:round}
 .avatar[data-piece-color] .gomoku-emblem .avatar-stone{stroke-width:1.05}
