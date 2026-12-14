@@ -1,3 +1,4 @@
+import {fitTurnReminder} from './reminder-layout.js';
 // Ordinary UI renders keep the active turn's original start time.
 export function createTurnReminder(){
  let activeKey=null,startedAt=0;
@@ -16,12 +17,6 @@ export function paintTurnReminder(doc,state,{opposite=false,towardBottom=false,d
  for(const avatar of doc.querySelectorAll('.player .avatar')){
   const active=avatar.dataset.side===glowSide;
   avatar.classList.toggle('turn-glow',active);
-  const animation=avatar.querySelector('.turn-avatar-orbit animateTransform');
-  if(animation){
-   const reduced=doc.defaultView?.matchMedia?.('(prefers-reduced-motion:reduce)').matches;
-   const duration=active&&!reduced?'3.2s':'indefinite';
-   if(animation.getAttribute('dur')!==duration)animation.setAttribute('dur',duration);
-  }
  }
  const board=doc.querySelector('.multi-board');
  if(!board)return;
@@ -50,12 +45,13 @@ export function paintTurnReminder(doc,state,{opposite=false,towardBottom=false,d
   if(side)popup.parentElement.classList.toggle('showing-turn-reminder',visible);
   const original=popup.parentElement.querySelector('[data-player-hint-base]');
   if(original)original.hidden=visible;
-  if(visible&&!popup.dataset.showing)popup.textContent=state.text;
+  if(visible&&!popup.dataset.showing){popup.textContent=state.text;if(side)fitTurnReminder(doc,popup);}
+  if(side&&!visible){popup.closest('.player')?.classList.remove('reminder-two-lines');popup.style.fontSize='';popup.style.lineHeight='';}
   if(visible)popup.dataset.showing='true';else delete popup.dataset.showing;
  }
 }
 
 export function turnAvatarOrbit(side){
  const gradient='turn-orbit-color-'+side;
- return '<svg data-dom-key="turn-orbit-'+side+'" class="turn-avatar-orbit" viewBox="0 0 48 48" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="'+gradient+'" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="48" y2="48"><stop offset="0" stop-color="var(--orbit-head)"/><stop offset=".1" stop-color="var(--orbit-light)"/><stop offset=".3" stop-color="var(--orbit-light)" stop-opacity=".38"/><stop offset=".5" stop-color="var(--orbit-light)" stop-opacity=".22"/><stop offset=".7" stop-color="var(--orbit-light)" stop-opacity=".38"/><stop offset=".9" stop-color="var(--orbit-light)"/><stop offset="1" stop-color="var(--orbit-head)"/><animateTransform attributeName="gradientTransform" type="rotate" from="0 24 24" to="360 24 24" dur="indefinite" repeatCount="indefinite"/></linearGradient></defs><rect class="turn-orbit-track" x="2" y="2" width="44" height="44" rx="14"/><rect class="turn-orbit-glow" x="2" y="2" width="44" height="44" rx="14" style="stroke:url(#'+gradient+')"/><rect class="turn-orbit-sweep" x="2" y="2" width="44" height="44" rx="14" style="stroke:url(#'+gradient+')"/></svg>';
+ return '<svg data-dom-key="turn-orbit-'+side+'" class="turn-avatar-orbit" viewBox="0 0 48 48" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="'+gradient+'" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="48" y2="48"><stop offset="0" stop-color="var(--orbit-head)"/><stop offset=".1" stop-color="var(--orbit-light)"/><stop offset=".3" stop-color="var(--orbit-light)" stop-opacity=".38"/><stop offset=".5" stop-color="var(--orbit-light)" stop-opacity=".22"/><stop offset=".7" stop-color="var(--orbit-light)" stop-opacity=".38"/><stop offset=".9" stop-color="var(--orbit-light)"/><stop offset="1" stop-color="var(--orbit-head)"/></linearGradient></defs><rect class="turn-orbit-track" x="2" y="2" width="44" height="44" rx="14"/><rect class="turn-orbit-glow" x="2" y="2" width="44" height="44" rx="14" style="stroke:url(#'+gradient+')"/><rect class="turn-orbit-sweep" pathLength="100" x="2" y="2" width="44" height="44" rx="14"/></svg>';
 }

@@ -72,3 +72,6 @@
 .board-fullscreen .game>.player.hint-two-lines:not(.battle-player){--player-title-height:10px;--player-text-gap:1px}
 .board-fullscreen .game>.player.hint-two-lines [data-player-hint-base]{font-size:9px!important;line-height:10px}
 .game-heading .status-text{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden!important;white-space:normal;font-size:11px;line-height:15px}
+.game>.player.reminder-two-lines:not(.battle-player){--player-title-height:14px;--player-text-gap:2px}
+.game>.player.reminder-two-lines:not(.battle-player) .turn-line-reminder{width:100%;white-space:normal;overflow-wrap:anywhere;line-height:10px;font-size:9px;padding:0 4px}
+.board-fullscreen .game>.player.reminder-two-lines:not(.battle-player){--player-title-height:10px;--player-text-gap:1px}

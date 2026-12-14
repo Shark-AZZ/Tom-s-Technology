@@ -1,3 +1,4 @@
+import {openUiMotion,closeUiMotion} from './ui-motion.js';
 // A persistent dialog and scroll lock avoid Safari restoring focus to an input
 // below the board when its virtual keyboard closes.
 let savedScroll=null,restoreUntil=0;
@@ -16,6 +17,7 @@ document.addEventListener('wheel',stopRestoring,{capture:true,passive:true});
 function lockScroll(){if(document.body.classList.contains('dialog-locked'))return;savedScroll={x:window.scrollX,y:window.scrollY};document.body.style.top=`-${savedScroll.y}px`;document.body.classList.add('dialog-locked');}
 export function closeDialog(){
  const dlg=document.querySelector('#dialog');if(!dlg?.hasAttribute('open'))return;
+ closeUiMotion(dlg);
  if(dlg.contains(document.activeElement))document.activeElement.blur();
  document.querySelector('.game-heading')?.focus({preventScroll:true});
  if(typeof dlg.close==='function')dlg.close();else{dlg.removeAttribute('open');dlg.dispatchEvent(new Event('close'));}unlockScroll();
@@ -31,5 +33,5 @@ export function renderModal(title,body,buttons){
  actions.classList.toggle('promotion-actions',buttons.length===4&&buttons.every(button=>button.className==='promotion-choice'));
  buttons.forEach((button,index)=>{let el=actions.children[index];if(!el){el=document.createElement('button');el.type='button';actions.append(el);}el.dataset.modal=index;el.className=button.className||(index===buttons.length-1?'primary':'secondary');el.innerHTML=button.text;el.disabled=!!button.disabled;el.onclick=()=>{closeDialog();button.fn?.();};});
  dlg.oncancel=null;
- if(!dlg.hasAttribute('open')){lockScroll();try{if(typeof dlg.showModal==='function')dlg.showModal();else{dlg.setAttribute('open','');dlg.setAttribute('role','dialog');dlg.setAttribute('aria-modal','true');}}catch(e){unlockScroll();throw e;}dlg.querySelector('.dialog-title').setAttribute('tabindex','-1');dlg.querySelector('.dialog-title').focus({preventScroll:true});}
+ if(!dlg.hasAttribute('open')){lockScroll();try{if(typeof dlg.showModal==='function')dlg.showModal();else{dlg.setAttribute('open','');dlg.setAttribute('role','dialog');dlg.setAttribute('aria-modal','true');}}catch(e){unlockScroll();throw e;}openUiMotion(dlg);dlg.querySelector('.dialog-title').setAttribute('tabindex','-1');dlg.querySelector('.dialog-title').focus({preventScroll:true});}
 }

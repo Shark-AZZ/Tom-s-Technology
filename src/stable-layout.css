@@ -65,3 +65,9 @@ html{overflow-y:scroll;scrollbar-gutter:stable}
  .multi-board .animal-token small{font-size:clamp(7px,16cqw,11px);line-height:1.1}
  .multi-board .rank,.multi-board .file{font-size:clamp(6px,17cqw,10px)}
 }
+/* Constrain the whole frame, never height alone: every station keeps its ratio. */
+@media(max-width:760px){
+ html:not(.board-fullscreen) .game:has(.multi-board.kind-army,.multi-board.kind-jungle,.multi-board.kids-board)>.board-shell{width:min(100%,calc(max(180px,calc(var(--board-stable-height,100svh) - 270px)) * var(--board-ratio) + 12px))!important;margin-inline:auto!important}
+ html:not(.board-fullscreen) .game.duel-mode>.board-shell{width:min(100%,calc(max(180px,calc(var(--board-stable-height,100svh) - 355px)) * var(--board-ratio) + 12px))!important;margin-inline:auto!important}
+ html:not(.board-fullscreen) .game .multi-board{max-height:none!important}
+}

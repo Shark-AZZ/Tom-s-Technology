@@ -1,0 +1,13 @@
+button,input,select{transition-property:background-color,border-color,color,box-shadow,opacity;transition-duration:120ms;transition-timing-function:linear}
+.menu-switch,.menu-switch::after{transition-timing-function:linear!important}
+.kind-picker{position:relative;min-width:119px;max-width:100%;height:26px}
+.kind-picker #game-kind{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:119px;height:26px;padding:3px 9px;border:1px solid var(--line);border-radius:8px;background:transparent;font-size:12px;font-weight:600;line-height:18px;white-space:nowrap}
+.kind-picker #game-kind>span{color:var(--muted)}
+.kind-options{position:absolute;top:calc(100% + 6px);right:0;z-index:120;min-width:140px;padding:5px;border:1px solid var(--line);border-radius:10px;background:#21363e;box-shadow:0 10px 32px #0004}
+.kind-options>button{display:block;width:100%;padding:9px 12px;border-radius:6px;background:transparent;text-align:left;font-size:12px;white-space:nowrap}
+.kind-options>button[aria-selected=true]{background:#8de2bd22;color:var(--mint)}
+.kind-options>button:hover,.kind-options>button:focus-visible{background:#8de2bd30}
+:root[data-theme=light] .kind-options{background:#fff;box-shadow:0 10px 32px #29464c22}
+:root[data-theme=light] .kind-options>button[aria-selected=true]{background:#dcefe5;color:#245b47}
+[data-transient-ui]{pointer-events:none!important}
+@media(prefers-reduced-motion:reduce){button,input,select{transition:none}}

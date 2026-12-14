@@ -16,6 +16,6 @@ export function projectQuota(s,action,color,input){
  const hints=structuredClone(s.hints),target=input.target||color;
  if(action==='hint-request')hints[color].request={id:input.id,from:color};
  else if(action==='hint-grant'){hints[target].limit=input.count;hints[target].request=null;}
- else hints[target].request=null;
+ else{if(action==='hint-reject'&&hints[target].request?.id===input.id)hints[target].rejected=(hints[target].rejected||0)+1;hints[target].request=null;}
  return {...s,hints};
 }

@@ -1,3 +1,4 @@
+import {fitTurnReminder} from './reminder-layout.js';
 export function createPlayerHintLayout(doc=document,win=window){
  const canvas=doc.createElement('canvas'),context=canvas.getContext('2d');let queued=false;
  const observer=win.ResizeObserver?new win.ResizeObserver(()=>schedule()):null,watched=new Set();
@@ -15,6 +16,7 @@ export function createPlayerHintLayout(doc=document,win=window){
    else{player.classList.add('hint-two-lines');line.style.fontSize=Math.max(9,size-1)+'px';}
   }
   const board=doc.querySelector('.multi-board');if(board&&!watched.has(board)){observer?.observe(board);watched.add(board);}
+  for(const popup of doc.querySelectorAll('.turn-line-reminder:not([hidden])'))fitTurnReminder(doc,popup);
   for(const face of doc.querySelectorAll('.multi-board .token,.multi-board .covered-token,.multi-board .animal-token small')){
    face.style.fontSize='';const style=win.getComputedStyle(face),size=parseFloat(style.fontSize);if(!size||!face.clientWidth)continue;
    context.font=style.font;const text=face.textContent||'',spacing=(parseFloat(style.letterSpacing)||0)*Math.max(0,text.length-1),width=context.measureText(text).width+spacing;
