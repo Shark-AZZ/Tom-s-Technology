@@ -13,3 +13,13 @@
 [data-theme=light] .avatar[data-piece-color=black]{--avatar-bg1:#526775;--avatar-bg2:#344856;--avatar-edge:#7e929f;--avatar-ink:#d9e4ea}
 
 .avatar[data-piece-color] .game-emblem{padding:3px;stroke-width:2;filter:drop-shadow(0 1px 1px #0002)}.avatar[data-piece-color] .avatar-orbit{stroke-width:.8;opacity:.2}.avatar[data-piece-color] .avatar-inner-ring{stroke-width:.9;opacity:.65}.avatar[data-piece-color] .avatar-chinese{fill:var(--avatar-ink);stroke:none;font-family:KaiTi,STKaiti,'Songti SC',serif;font-size:29px;font-weight:600;text-anchor:middle}.avatar[data-piece-color] .piece-image{filter:drop-shadow(0 2px 1px #10212b55)}
+
+.avatar.gomoku-avatar[data-piece-color]{--avatar-bg1:#304a54;--avatar-bg2:#1b303a;--avatar-edge:#5d7a85}
+.avatar.gomoku-avatar[data-piece-color=black]{--avatar-stone:#172a34;--avatar-stone-edge:#9cb6c0}
+.avatar.gomoku-avatar[data-piece-color=white]{--avatar-stone:#e5f1ee;--avatar-stone-edge:#bbd2d2}
+.avatar[data-piece-color] .gomoku-emblem{padding:4px;filter:drop-shadow(0 1px 1px #0002)}
+.gomoku-emblem .avatar-orbit{display:none}
+.avatar[data-piece-color] .gomoku-emblem .avatar-grid{stroke:#bed3d5;stroke-width:1.9;opacity:.85;stroke-linecap:round}
+.avatar[data-piece-color] .gomoku-emblem .avatar-stone{stroke-width:1.05}
+[data-theme=light] .avatar.gomoku-avatar[data-piece-color]{--avatar-bg1:#e2eae8;--avatar-bg2:#c9d8d7;--avatar-edge:#8fa7ab}
+[data-theme=light] .avatar.gomoku-avatar .gomoku-emblem .avatar-grid{stroke:#4b6c77;opacity:.8}

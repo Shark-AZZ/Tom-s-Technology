@@ -22,3 +22,20 @@ test('every game and children variant restarts legally after exchanging seats, c
   if(g.phase==='setup'){g.confirmSetup('w');g.confirmSetup('b');}assert.ok(g.moves({verbose:true}).length);
  }
 });
+
+test('swapping or resetting a won army game clears terminal markers and keeps enemy ranks hidden',()=>{
+ for(const options of [{kind:'army'},{kind:'army',hidden:true},{kind:'army',kids:true}]){
+  const g=createGame(options);if(g.phase==='setup'){g.confirmSetup('w');g.confirmSetup('b');}
+  g.forcedResult={winner:'w',reason:'夺取军旗'};assert.ok(g.outcome());
+  const room={chess:g,players:[{color:'w'},{color:'b'}],createdAt:1};
+  swapPlayers(room);
+  assert.equal(g.forcedResult,undefined);assert.equal(g.outcome(),null);
+  if(g.phase==='setup'){g.confirmSetup('w');g.confirmSetup('b');}
+  assert.equal(g.outcome(),null);
+  for(const viewer of ['w','b']){
+   const v=g.view(viewer);
+   assert.ok(v.grid.some(p=>p?.type==='?'));
+   if(!g.hidden)assert.ok(v.grid.filter(p=>p?.color!==viewer).every(p=>!p||p.type==='?'));
+  }
+ }
+});

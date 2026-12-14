@@ -21,3 +21,16 @@ test('all random variants retain inventory and never repeat whole layouts after 
   assert.ok(matches/total<.35,JSON.stringify(o)+' matches '+matches+'/'+total);
  }
 });
+test('maximum formation search keeps legal inventory, hidden opponents and fresh deployments',()=>{
+ const g=createGame({kind:'army'}),opponent=JSON.stringify(g.grid.filter(p=>p?.color==='b'));
+ const inventory=()=>g.grid.filter(p=>p?.color==='w').map(p=>p.type).sort().join(',');
+ const original=inventory(),seen=new Set();
+ for(let i=0;i<10;i++){
+  g.confirmSetup('w',true);
+  assert.ok(validSetup(g,'w'));assert.equal(inventory(),original);
+  assert.equal(JSON.stringify(g.grid.filter(p=>p?.color==='b')),opponent);
+  assert.equal(g.setupReady.w,false);
+  const signature=arrangementKey(g.grid);assert.equal(seen.has(signature),false);seen.add(signature);
+  assert.equal(g.view('w').grid.filter(p=>p?.type==='?').length,25);
+ }
+});

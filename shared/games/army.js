@@ -14,11 +14,61 @@ export function setFormation(g,side,formation){
  for(const row of formation){const i=locate(g,row?.to),p=bags.get(row?.type)?.pop();if(!positions.delete(i)||!p||!allowed(p,i))throw Error('布阵位置无效');grid[i]=p;}
  if(positions.size)throw Error('布阵棋子不完整');g.grid=grid;
 }
-export function randomSetup(g,side,{used=new Set()}={}){
+export function randomSetup(g,side,{used=new Set(),strategic=false,deadline=Infinity}={}){
  const spots=g.grid.flatMap((p,i)=>p?.color===side?[i]:[]),pieces=spots.map(i=>g.grid[i]),marker='@army-last:'+side+':';let previous=null;for(const entry of used)if(entry.startsWith(marker))try{previous=JSON.parse(entry.slice(marker.length));}catch{}
- let best=null,score=Infinity,samples=0;for(let attempt=0;attempt<1000;attempt++){const slots=new Map(),remaining=new Set(spots);for(const type of ['f','m','z','rest']){const group=shuffle(pieces.filter(p=>type==='rest'?!['f','m','z'].includes(p.type):p.type===type));for(const p of group){const candidates=shuffle([...remaining].filter(i=>allowed(p,i)));if(!candidates.length)throw Error('布阵位置不足');const i=candidates[0];slots.set(i,p);remaining.delete(i);}}
- const types=spots.map(i=>slots.get(i).type),key='army:'+side+':'+types.join('');if(used.has(key))continue;const matches=previous?types.reduce((n,t,i)=>n+(t===previous[i]?1:0),0):0;if(matches<score){best={slots,types,key};score=matches;}if(!matches||++samples>=32)break;}
- if(!best)throw Error('请重新生成布阵');used.add(best.key);for(const entry of used)if(entry.startsWith(marker))used.delete(entry);used.add(marker+JSON.stringify(best.types));spots.forEach(i=>g.grid[i]=best.slots.get(i));
+ let best=null,score=-Infinity,samples=0;for(let attempt=0;attempt<1000;attempt++){const slots=new Map(),remaining=new Set(spots);for(const type of ['f','m','z','rest']){const group=shuffle(pieces.filter(p=>type==='rest'?!['f','m','z'].includes(p.type):p.type===type));for(const p of group){const candidates=shuffle([...remaining].filter(i=>allowed(p,i)));if(!candidates.length)throw Error('布阵位置不足');const i=candidates[0];slots.set(i,p);remaining.delete(i);}}
+ const types=spots.map(i=>slots.get(i).type),key='army:'+side+':'+types.join('');if(used.has(key))continue;const matches=previous?types.reduce((n,t,i)=>n+(t===previous[i]?1:0),0):0;const rating=strategic?formationQuality(slots,side)-matches*25:-matches;
+ if(rating>score){best={slots,types,key};score=rating;}
+ if(++samples>=(strategic?64:32)||!strategic&&!matches||Date.now()>=deadline)break;}
+ if(!best)throw Error('请重新生成布阵');
+ if(strategic)for(let n=0;n<64&&Date.now()<deadline;n++){
+  const [a,b]=shuffle(spots).slice(0,2),pa=best.slots.get(a),pb=best.slots.get(b);
+  if(pa.type===pb.type||!allowed(pa,b)||!allowed(pb,a))continue;
+  const slots=new Map(best.slots);slots.set(a,pb);slots.set(b,pa);
+  const types=spots.map(i=>slots.get(i).type),key='army:'+side+':'+types.join('');
+  if(used.has(key))continue;
+  const matches=previous?types.reduce((sum,t,i)=>sum+(t===previous[i]?1:0),0):0;
+  const rating=formationQuality(slots,side)-matches*25;
+  if(rating>score){best={slots,types,key};score=rating;}
+ }
+ used.add(best.key);for(const entry of used)if(entry.startsWith(marker))used.delete(entry);used.add(marker+JSON.stringify(best.types));spots.forEach(i=>g.grid[i]=best.slots.get(i));
+}
+// Deployment searches score only the owner's army. Enemy identities remain unknown.
+function formationQuality(slots,side){
+ const pieces=[...slots],flag=pieces.find(([,p])=>p.type==='f')?.[0];
+ const distance=(a,b)=>Math.abs(a%5-b%5)+Math.abs(Math.floor(a/5)-Math.floor(b/5));
+ let score=0,frontPower=0,reserveEngineer=0;
+ for(const [i,p] of pieces){
+  const x=i%5,y=Math.floor(i/5),depth=side==='w'?11-y:y,rank=ranks[p.type],d=distance(i,flag);
+  if(p.type==='f')continue;
+  if(headquarters(x,y)){score-=80+(rank||1)*25;continue;}
+  if(p.type==='m'){
+   score+=d===1?36:d===2?20:Math.max(0,14-d*3);
+   for(const [j,q] of pieces)if(j>i&&q.type==='m'&&distance(i,j)===1)score-=5;
+   continue;
+  }
+  if(p.type==='z'){
+   score+=depth>=1&&depth<=3?24:4;
+   const guarded=pieces.filter(([j,q])=>ranks[q.type]>=7&&distance(i,j)<=2).length;
+   score+=Math.min(2,guarded)*10;
+   if(pieces.some(([j,q])=>j!==i&&q.type==='z'&&distance(i,j)<3))score-=18;
+  }else if(p.type==='e'){
+   score+=(x===0||x===4||depth===1||depth===5)?18:0;
+   score+=depth>=3?18:8;if(depth<=2)reserveEngineer++;
+  }else{
+   if(rank>=7)score+=depth>=2&&depth<=4?32:depth===5?5:12;
+   else if(rank>=5)score+=depth>=3?20:8;
+   else score+=depth>=4?14:6;
+   if(depth===5&&rank>=5)frontPower++;
+   if(d<=2&&rank>=4&&rank<=7)score+=12;
+  }
+  // Early access to a protected camp helps avoid exposing valuable pieces.
+  for(const [dx,dy] of directions)if(camp(x+dx,y+dy))score+=rank>=5?7:3;
+ }
+ score+=Math.min(2,frontPower)*22;
+ if(!frontPower)score-=35;
+ score+=reserveEngineer===1?22:reserveEngineer===0?-16:0;
+ return score;
 }
 export function setup(g,options={}){
  g.grid=Array(60).fill(null);for(const side of ['w','b']){const positions=Array.from({length:60},(_,i)=>i).filter(i=>territory(side,Math.floor(i/5))&&!camp(i%5,Math.floor(i/5)));const bag=Object.entries(inventory).flatMap(([type,n])=>Array.from({length:n},()=>piece(side,type)));positions.forEach((i,j)=>g.grid[i]=bag[j]);if(!g.hidden)randomSetup(g,side,options);}

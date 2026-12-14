@@ -22,3 +22,6 @@
 .tutorial-leader path{stroke-width:1.4px}
 .multi-board.kids-board{max-height:min(690px,calc(var(--board-stable-height,100svh) - 225px));background:transparent!important}.kids-board .multi-piece{width:min(88%,66px);height:88%}.kids-board.kind-army{aspect-ratio:5/10!important}.kids-board .covered-token{width:82%;height:82%;max-width:54px;border-radius:9px;background:linear-gradient(145deg,#45646c,#273e49);box-shadow:inset 0 1px 0 #ffffff17,0 2px 0 #0003;font-size:clamp(16px,3vw,25px);color:#aac5c6}.kids-board .board-lines{stroke-width:.25;stroke:#809b9b55}.kids-board .token{max-width:60px}.kids-board .army-token{width:85%;font-size:clamp(11px,2.6vw,17px)}.kids-board .rank,.kids-board .file{opacity:.6}.duel-mode .kids-board{max-height:calc(var(--board-stable-height,100svh) - 310px)}[data-theme=light] .kids-board .covered-token{background:linear-gradient(145deg,#d8e8e0,#b7cec6);border-color:#8aa49d;color:#4f7366}@media(max-width:760px){.kids-board .multi-piece{width:min(90%,55px)}.kids-board.kind-jungle{max-height:calc(var(--board-stable-height,100svh) - 225px)}.kids-board .covered-token{font-size:20px}.kids-board .army-token{font-size:12px}}
 .kids-board.kind-xiangqi .token{width:auto;height:82%;aspect-ratio:1;max-width:82%}
+
+.multi-board .battle-start{transform:none;translate:-50% -50%}
+.multi-board .battle-start.start-opposite{rotate:180deg}

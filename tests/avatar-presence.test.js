@@ -14,3 +14,12 @@ test('local players remain available and AI dots follow the actual connection st
  assert.equal(avatarPresence({mode:'duel'}),'online');
  for(const aiState of ['online','away','offline'])assert.equal(avatarPresence({mode:'battle',aiState}),aiState);
 });
+
+test('a connected background tab stays yellow while a closed tab turns red after exactly 15 seconds',()=>{
+ const base={mode:'online',side:'b',self:'w',players:[{color:'b',online:true,away:true}],now:5000000};
+ assert.equal(avatarPresence(base),'away');
+ assert.equal(avatarPresence({...base,players:[{color:'b',online:true,away:false}]}),'online');
+ const disconnected={...base,players:[{color:'b',online:false,away:true,offlineSince:1000}]};
+ assert.equal(avatarPresence({...disconnected,now:15999}),'away');
+ assert.equal(avatarPresence({...disconnected,now:16000}),'offline');
+});

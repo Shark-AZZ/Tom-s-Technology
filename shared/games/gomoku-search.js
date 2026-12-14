@@ -120,10 +120,13 @@ export function searchGomoku(g,{budget=2300,depth=14,rng=Math.random,onProgress,
   ranked=ranked.flatMap(expand);
   const equivalent=orbit(best);best=equivalent[Math.floor(rng()*equivalent.length)];
  }
- if(style&&openingTier){
+ if(openingTier){
   for(const row of ranked){
    const i=(N-Number(row.move.to.slice(1)))*N+row.move.to.charCodeAt(0)-97;
-   const attack=point(i,color).score,block=point(i,3-color).score;
+   const own=point(i,color),attack=own.score,block=point(i,3-color).score;
+   row.presses=!!(own.fours||own.threes);
+   const neighbors=nearby[i].filter(j=>board[j]===color),adjacent=neighbors.filter(j=>Math.max(Math.abs(j%N-i%N),Math.abs(Math.floor(j/N)-Math.floor(i/N)))===1).length;
+   row.connection=openingTier==='easy'?1+Math.min(3,adjacent)*2+Math.min(4,neighbors.length)*.3:1;
    row.blockBias=(block-attack)/(24+block+attack);
   }
  }

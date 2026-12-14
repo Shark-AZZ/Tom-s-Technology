@@ -15,7 +15,7 @@ function layoutKey(value){
  return '#'+(a>>>0).toString(16).padStart(8,'0')+(b>>>0).toString(16).padStart(8,'0');
 }
 export class CompactLayoutLedger extends Set {
- add(value){return super.add(layoutKey(value));}
+ add(value){const result=super.add(layoutKey(value));if(this.size>4096)for(const entry of this){if(!entry.startsWith('@'))super.delete(entry);if(this.size<=4096)break;}return result;}
  has(value){return super.has(layoutKey(value));}
  delete(value){return super.delete(layoutKey(value));}
 }

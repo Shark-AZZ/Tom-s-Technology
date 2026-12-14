@@ -62,3 +62,25 @@ test('style and skill persist separately per kind, assisted moves and unverified
  const evidence=playerEvidence({kind:'xiangqi',hidden:false,grid:[]},{},{captured:'r'});assert.equal(evidence.purpose,undefined);assert.equal(evidence.technique,undefined);
  const before=ai.profile();ai.playerMove({ply:9,purpose:1,attack:0,defense:1,assisted:true});assert.deepEqual(ai.profile(),before);
 });
+test('quiet openings alone never promote a beginner and a loss eases the next game',()=>{
+ const ai=createAdaptiveOpponent();ai.reset('gomoku');
+ const before=ai.profile().userSkill;
+ for(let ply=0;ply<20;ply+=2)ai.observe({ply,kind:'gomoku',reference:0,selected:0});
+ assert.equal(ai.profile().userSkill,before);
+ ai.result(false,'loss');assert.ok(ai.profile().userSkill<=before-.1);
+});
+
+test('beginner gomoku tiers leave room to develop before launching forcing attacks',()=>{
+ const g=createGame({kind:'gomoku'});
+ for(const to of ['h8','j9','f8','l9'])g.move({kind:'place',to});
+ for(const [level,strength] of [['easy',.05],['normal',.35]]){
+  let quiet=0;
+  for(let seed=1;seed<=16;seed++){
+   let state=seed;const rng=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296);
+   const result=searchPosition(g,level,{adaptive:{strength},rng});
+   const row=result.rootScores.find(r=>r.move.to===result.move.to);
+   if(row.presses===false)quiet++;
+  }
+  assert.ok(quiet>=4,level+' chose only '+quiet+' quiet moves');
+ }
+});

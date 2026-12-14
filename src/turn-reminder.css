@@ -1,0 +1,48 @@
+.avatar.turn-glow{position:relative}
+.game .avatar>svg.turn-avatar-orbit{position:absolute;inset:-8px;width:calc(100% + 16px);height:calc(100% + 16px);overflow:visible;pointer-events:none;opacity:0;fill:none;stroke-linecap:round;--orbit-light:#96edbd;--orbit-head:#f3ffdf}
+.game .avatar.turn-glow>svg.turn-avatar-orbit{opacity:1}
+.turn-orbit-track{stroke:var(--orbit-light);stroke-width:1.6;opacity:.85}
+.turn-orbit-glow{stroke:var(--orbit-light);stroke-width:5;opacity:.55;filter:blur(1.5px)}
+.turn-orbit-sweep{stroke:var(--orbit-light);stroke-width:2;opacity:1}
+
+[data-theme=light] .game .avatar>svg.turn-avatar-orbit{--orbit-light:#32865a;--orbit-head:#65ad7d}
+.board-edge-lights.turn-edges::before,.board-edge-lights.turn-edges::after{content:'';position:absolute;top:0;bottom:0;width:3px;z-index:9;pointer-events:none;border-radius:4px;opacity:var(--turn-edge-opacity,0);transition:opacity .5s linear;background:repeating-linear-gradient(to bottom,transparent 0px,transparent 19px,#99e8b8 32px,#ecf9ce 41px,transparent 56px,transparent 72px);background-size:100% 72px;box-shadow:0 0 6px #9ce9b54d;animation:turn-edge-flow 6s linear infinite reverse}
+.board-edge-lights.turn-edges::before{left:-2px}
+.board-edge-lights.turn-edges::after{right:-2px}
+.board-edge-lights.turn-toward-bottom::before,.board-edge-lights.turn-toward-bottom::after{animation-direction:normal}
+@keyframes turn-edge-flow{from{background-position:0 0}to{background-position:0 72px}}
+.game-heading .status{position:relative}
+.turn-reminder{position:absolute;inset:0;z-index:10;display:grid;place-items:center;padding:0 5px;border-radius:7px;background:#243c39;color:#d6f2df;border:1px solid #94c9a875;box-shadow:0 2px 8px #0002;font-size:11px;line-height:15px;text-align:center;pointer-events:none}
+.turn-reminder[hidden]{display:none}
+.turn-reminder.opposite-reminder{rotate:180deg}
+[data-theme=light] .turn-reminder{color:#315b43;background:#eff9ef;border-color:#7ca68a88;box-shadow:0 3px 12px #385b4424}
+
+[data-theme=light] .board-edge-lights.turn-edges::before,[data-theme=light] .board-edge-lights.turn-edges::after{background-image:repeating-linear-gradient(to bottom,transparent 0px,transparent 19px,#548d62 32px,#a6c88a 41px,transparent 56px,transparent 72px)}
+@media(prefers-reduced-motion:reduce){.game .avatar.turn-glow>svg.turn-avatar-orbit,.board-edge-lights.turn-edges::before,.board-edge-lights.turn-edges::after{animation:none}}
+
+.turn-reminder.turn-line-reminder{position:static;inset:auto;display:block;width:fit-content;max-width:100%;padding:2px 6px;text-align:left;line-height:16px;border-radius:6px;box-shadow:0 2px 6px #0002}
+.turn-reminder.turn-line-reminder[hidden]{display:none}
+
+.game-heading [data-turn-reminder]:not([hidden]){animation:turn-status-pulse 1s ease-in-out infinite}
+@keyframes turn-status-pulse{0%,100%{background:#243c39;color:#d6f2df;border-color:#94c9a875}50%{background:#35564b;color:#f1fff5;border-color:#b0e4b9}}
+.game-heading .turn-status-reminding>.status-text,.game-heading .turn-status-reminding>.status-orb{visibility:hidden}
+.game-heading [data-turn-reminder]{opacity:1}
+[data-theme=light] .game-heading [data-turn-reminder]:not([hidden]){animation-name:turn-status-pulse-light}
+@keyframes turn-status-pulse-light{0%,100%{background:#eff9ef;color:#315b43;border-color:#7ca68a88}50%{background:#d5ead9;color:#244d32;border-color:#649673}}
+@media(prefers-reduced-motion:reduce){.game-heading [data-turn-reminder]:not([hidden]){animation:none}}
+
+.game-heading .turn-status-gentle>.status-text{animation:turn-status-gentle 2.8s ease-in-out infinite}
+@keyframes turn-status-gentle{0%,100%{opacity:1}50%{opacity:.65}}
+@media(prefers-reduced-motion:reduce){.game-heading .turn-status-gentle>.status-text{animation:none}}
+
+/* Lights overlay the frame without taking layout space or intercepting input. */
+.board-shell{position:relative}
+.board-edge-lights{position:absolute;inset:0;pointer-events:none;z-index:9;overflow:visible}
+@supports(width:1cqh){
+ .board-fullscreen .board-edge-lights{inset:auto;left:50%;top:50%;translate:-50% -50%;width:min(calc(100cqw - 2px),calc((100cqh - 2px) * var(--board-ratio)));aspect-ratio:var(--board-ratio)}
+}
+
+/* The outline and presence dot share the same online/away/offline palette. */
+.game .avatar[data-presence=online]>svg.turn-avatar-orbit{--orbit-light:#7fb768;--orbit-head:#d0f2ad}
+.game .avatar[data-presence=away]>svg.turn-avatar-orbit{--orbit-light:#e1bc55;--orbit-head:#fff0b4}
+.game .avatar[data-presence=offline]>svg.turn-avatar-orbit{--orbit-light:#d27575;--orbit-head:#ffd5cc}
