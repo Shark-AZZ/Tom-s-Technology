@@ -3,6 +3,7 @@ import {createHash} from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import {spawn} from 'node:child_process';
+export const cloudFiles=['dist','server','shared','package.json','package-lock.json'];
 
 export function cloudTarget(input){
  const host=String(input.host||'').trim(),port=Number(input.port??22),user=String(input.user||'root');
@@ -34,7 +35,7 @@ export function createCloudDeploy({root,connect=()=>new Client()}={}){
   void (async()=>{let client,archive;try{
    ({client}=await session(input));state.text='正在打包当前版本';
    archive=path.join(root,'logs','cloud-release-'+Date.now()+'.tar.gz');
-   await new Promise((resolve,reject)=>{const c=spawn('tar',['-czf',archive,'dist','server','shared','package.json','package-lock.json'],{cwd:root,windowsHide:true,stdio:'ignore'});c.once('error',reject);c.once('exit',n=>n===0?resolve():reject(Error('打包失败')));});
+   await new Promise((resolve,reject)=>{const c=spawn('tar',['-czf',archive,...cloudFiles],{cwd:root,windowsHide:true,stdio:'ignore'});c.once('error',reject);c.once('exit',n=>n===0?resolve():reject(Error('打包失败')));});
    const release=String(Date.now());
    await exec(client,'test "$(id -u)" = 0 && command -v systemctl >/dev/null && mkdir -p /opt/night-chess/releases/'+release+' /opt/night-chess/data');
    state.text='正在上传版本';

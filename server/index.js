@@ -1,6 +1,6 @@
 import {sameAction} from '../shared/games/common.js';
 import {maximumBudget} from '../shared/games/think-budget.js';
-import {compactGame,restoreGame,CompactLayoutLedger} from '../src/session-store.js';
+import {compactGame,restoreGame,CompactLayoutLedger} from '../shared/session-store.js';
 import {preparedPosition} from './prepared-position.js';
 import express from 'express';
 import {createServer} from 'node:http';
