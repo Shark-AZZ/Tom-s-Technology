@@ -8,10 +8,12 @@ export function createBoardFullscreen({doc=document,win=window,onChange=()=>{}}=
   win.requestAnimationFrame(()=>win.scrollTo(savedScroll.x,savedScroll.y));
  }
  async function exit(){leave();if(doc.fullscreenElement)try{await doc.exitFullscreen();}catch{}}
- async function enter(){
+ async function enter({native}={}){
   if(active)return;
   savedScroll={x:win.scrollX,y:win.scrollY};active=true;
   doc.documentElement.classList.add('board-fullscreen');onChange();
+  const desktop=win.matchMedia?win.matchMedia('(hover: hover) and (pointer: fine)').matches:win.innerWidth>=761;
+  if(!(native??!desktop))return;
   try{if(doc.documentElement.requestFullscreen){await doc.documentElement.requestFullscreen();if(!active&&doc.fullscreenElement){await doc.exitFullscreen();return;}nativeEntered=!!doc.fullscreenElement;}}catch{/* The fixed viewport remains usable if fullscreen is unavailable. */}
  }
  doc.addEventListener('fullscreenchange',()=>{if(doc.fullscreenElement)nativeEntered=true;else if(nativeEntered)leave();});

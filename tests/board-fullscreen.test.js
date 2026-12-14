@@ -16,6 +16,14 @@ test('fullscreen works without a native API, preserves the board, and restores s
  assert.equal(f.doc.querySelector('[data-sq]'),board);
  await f.full.exit();assert.equal(f.full.active,false);assert.deepEqual(f.scroll,[[0,280]]);assert.equal(f.updates,2);
 });
+
+test('desktop defaults to page fullscreen without requesting browser fullscreen',async()=>{
+ const f=fixture();f.win.matchMedia=()=>({matches:true});let requests=0;
+ f.doc.documentElement.requestFullscreen=async()=>{requests++;};
+ await f.full.enter();assert.equal(f.full.active,true);assert.equal(requests,0);
+ await f.full.exit();assert.equal(f.full.active,false);assert.deepEqual(f.scroll,[[0,280]]);
+ await f.full.enter({native:true});assert.equal(requests,1);
+});
 test('a denied native request retains usable viewport fullscreen',async()=>{
  const f=fixture();f.doc.documentElement.requestFullscreen=async()=>{throw Error('denied');};
  await f.full.enter();assert.equal(f.full.active,true);await f.full.toggle();assert.equal(f.full.active,false);
