@@ -65,3 +65,10 @@
 
 .game>.player.ai-opponent .player-title strong{font-size:clamp(9px,2.3vw,12px)}
 .game>.player.ai-opponent .player-title .player-side{display:none}
+
+.game>.player .hint-single-line{display:block;white-space:nowrap;overflow:hidden;line-height:inherit}
+.game>.player.hint-two-lines:not(.battle-player){--player-title-height:14px;--player-text-gap:2px}
+.game>.player.hint-two-lines [data-player-hint-base]{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;white-space:normal;line-height:11px;overflow-wrap:anywhere}
+.board-fullscreen .game>.player.hint-two-lines:not(.battle-player){--player-title-height:10px;--player-text-gap:1px}
+.board-fullscreen .game>.player.hint-two-lines [data-player-hint-base]{font-size:9px!important;line-height:10px}
+.game-heading .status-text{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden!important;white-space:normal;font-size:11px;line-height:15px}
