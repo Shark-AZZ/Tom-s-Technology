@@ -2,11 +2,11 @@ const active=new WeakMap();
 const selector='.multi-board';
 function meta(board){try{return {context:board.dataset.motionContext,ply:Number(board.dataset.motionPly),move:JSON.parse(decodeURIComponent(board.dataset.motionAction||'%7B%7D'))};}catch{return null;}}
 function stop(board){for(const animation of active.get(board)||[])animation.finish();active.delete(board);for(const ghost of board.querySelectorAll('[data-transient-motion]'))ghost.remove();}
-function frame(board,from,to){
- const source=board.querySelector(`[data-sq="${from}"]`),target=board.querySelector(`[data-sq="${to}"]`),piece=source?.querySelector('.multi-piece');
+function frame(board,from,to,next){
+ const source=board.querySelector(`[data-sq="${from}"]`),target=board.querySelector(`[data-sq="${to}"]`),oldPiece=source?.querySelector('.multi-piece'),piece=oldPiece?.firstElementChild?oldPiece:next?.querySelector(`[data-sq="${to}"] .multi-piece`);
  if(!source||!target||!piece?.firstElementChild)return null;
  const clone=piece.cloneNode(true),win=board.ownerDocument.defaultView;for(const face of piece.querySelectorAll('.token,.covered-token,small')){const copy=clone.querySelector(face.tagName.toLowerCase()+(face.className?'.'+String(face.className).trim().split(/\s+/).join('.') :''));if(copy)copy.style.fontSize=win.getComputedStyle(face).fontSize;}
- return {from,to,source:source.getBoundingClientRect(),target:target.getBoundingClientRect(),rect:piece.getBoundingClientRect(),clone};
+ return {from,to,source:source.getBoundingClientRect(),target:target.getBoundingClientRect(),rect:oldPiece?.firstElementChild?piece.getBoundingClientRect():source.getBoundingClientRect(),clone};
 }
 function animate(board,node,frames,options,done=()=>{}){
  if(!node?.animate){done();return;}
@@ -31,7 +31,7 @@ export function prepareBoardMotion(root,nextRoot){
  const original=backward?before.move:after.move,move=backward&&original.from?{...original,from:original.to,to:original.from}:original;if(!move.to)return ()=>{};
  const previousFace=!move.from?frame(board,move.to,move.to):null;
  const steps=[];
- if(move.from){const step=frame(board,move.from,move.to);if(step)steps.push(step);
+ if(move.from){const step=frame(board,move.from,move.to,backward?next:null);if(step)steps.push(step);
   if(/[kq]/.test(move.flags||'')){
    const rank=original.from.slice(1),kingSide=original.to.charCodeAt(0)>original.from.charCodeAt(0),a=(kingSide?'h':'a')+rank,b=(kingSide?'f':'d')+rank,rook=frame(board,backward?b:a,backward?a:b);if(rook)steps.push(rook);
   }

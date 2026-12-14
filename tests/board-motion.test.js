@@ -49,3 +49,8 @@ test('reviewing a flip and placement fades the piece without inventing a travel 
 test('an opponent hidden gomoku move does not reveal its coordinate through motion',()=>{
  const g=createGame({kind:'gomoku',hidden:true}),f=fixture();g.move(g.moves({verbose:true})[0]);renderApp(f.root,html(g));g.move(g.moves({verbose:true})[0]);renderApp(f.root,html(g));assert.equal(f.calls.length,0);
 });
+test('previous restores and slides back an attacker after both army pieces disappeared',()=>{
+ const g=createGame({kind:'army',open:true});g.phase='play';g.grid.fill(null);g.grid[25]={color:'w',type:'z',revealed:true};g.grid[30]={color:'b',type:'g',revealed:true};g.initial=g.raw();
+ const f=fixture(),before=html(g);g.move({from:'a7',to:'a6'});renderApp(f.root,html(g));renderApp(f.root,before);
+ const moving=f.calls.filter(c=>c.node.matches('.multi-piece'));assert.equal(moving.length,1);assert.equal(moving[0].node.parentElement.dataset.sq,'a7');assert.equal(moving[0].options.easing,'linear');
+});
