@@ -32,9 +32,16 @@ test('background, return, close and reconnect publish correct presence without r
   next=wait(a,v=>v.players.find(p=>p.color==='b')?.online===false);b.disconnect();
   const closed=await next,since=closed.players.find(p=>p.color==='b').offlineSince;
   assert.equal(avatarPresence({mode:'online',self:'w',side:'b',players:closed.players,now:since+14999}),'away');
-  assert.equal(avatarPresence({mode:'online',self:'w',side:'b',players:closed.players,now:since+15000}),'offline');
+  assert.equal(avatarPresence({mode:'online',self:'w',side:'b',players:closed.players,now:since+15000}),'away');
+  const marked=wait(a,v=>v.players.find(p=>p.color==='b')?.closed);
+  await fetch(url+'/presence-close',{method:'POST',headers:{'content-type':'text/plain'},body:JSON.stringify({code:'7635',token:'b'.repeat(48),sid:app.rooms.get('7635').players.find(p=>p.color==='b').lastSid})});
+  const markedState=await marked;assert.equal(avatarPresence({mode:'online',self:'w',side:'b',players:markedState.players}),'offline');
   assert.equal(app.rooms.size,1);
   next=wait(a,v=>v.players.find(p=>p.color==='b')?.online===true&&!v.players.find(p=>p.color==='b').away);
-  await join('b');await next;
+  const reopened=await join('b');await next;
+  const oldSid=closed.players.find(p=>p.color==='b');
+  await fetch(url+'/presence-close',{method:'POST',headers:{'content-type':'text/plain'},body:JSON.stringify({code:'7635',token:'b'.repeat(48),sid:'obsolete-socket'})});
+  assert.equal(app.rooms.get('7635').players.find(p=>p.color==='b').closed,false);
+  const left=wait(a,v=>v.departedSide==='b');await reopened.timeout(5000).emitWithAck('leave',{});assert.equal((await left).departedSide,'b');
  }finally{for(const s of clients)s.disconnect();await app.close();rmSync(dir,{recursive:true,force:true});}
 });
