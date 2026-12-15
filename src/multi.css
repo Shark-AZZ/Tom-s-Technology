@@ -36,3 +36,7 @@
 /* Keep army faces on their own painted surface; avoid mobile SVG filter reraster. */
 .kind-army .multi-piece{filter:none}
 .multi-board.kind-go{background:transparent!important}.kind-go .multi-piece{width:94%;height:94%;filter:none}.kind-go .rank,.kind-go .file{font-size:6px;opacity:.65}.kind-go .board-lines{stroke-width:.13}.kind-go .hint-destination:after{inset:12%;border-radius:50%}
+.go-forbidden{position:absolute;left:50%;top:50%;width:36%;height:36%;translate:-50% -50%;pointer-events:none;z-index:2;color:#df9993;opacity:.8}
+.go-forbidden::before,.go-forbidden::after{content:'';position:absolute;left:0;top:50%;width:100%;height:1.5px;border-radius:2px;background:currentColor;rotate:45deg}
+.go-forbidden::after{rotate:-45deg}
+[data-theme=light] .go-forbidden{color:#ad625a}

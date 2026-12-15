@@ -70,8 +70,20 @@
 .game>.player.hint-two-lines:not(.battle-player){--player-title-height:14px;--player-text-gap:2px}
 .game>.player.hint-two-lines [data-player-hint-base]{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;white-space:normal;line-height:11px;overflow-wrap:anywhere}
 .board-fullscreen .game>.player.hint-two-lines:not(.battle-player){--player-title-height:10px;--player-text-gap:1px}
-.board-fullscreen .game>.player.hint-two-lines [data-player-hint-base]{font-size:9px!important;line-height:10px}
+.board-fullscreen .game>.player.hint-two-lines [data-player-hint-base]{line-height:10px}
 .game-heading .status-text{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden!important;white-space:normal;font-size:11px;line-height:15px}
 .game>.player.reminder-two-lines:not(.battle-player){--player-title-height:14px;--player-text-gap:2px}
 .game>.player.reminder-two-lines:not(.battle-player) .turn-line-reminder{width:100%;white-space:normal;overflow-wrap:anywhere;line-height:10px;font-size:9px;padding:0 4px}
 .board-fullscreen .game>.player.reminder-two-lines:not(.battle-player){--player-title-height:10px;--player-text-gap:1px}
+
+/* Fit hints in the existing avatar row; text never grows the board's slot. */
+.game>.player:not(.battle-player) .taken .player-hint{overflow:hidden!important;scrollbar-width:none}
+.game>.player [data-player-hint-base]{max-width:100%;text-overflow:ellipsis}
+.game>.player .hint-single-line{white-space:nowrap!important}
+.game>.player.hint-two-lines [data-player-hint-base]{max-height:100%}
+.game>.player .player-metrics .badge.go-live-score{font-size:8.5px;letter-spacing:0;padding-inline:1px;white-space:nowrap;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis}
+.game>.player.battle-player .player-metrics .badge.go-live-score{display:inline-flex!important;align-items:center;height:16px;line-height:14px;min-height:0;padding:0 3px;font-size:8.5px}
+.board-fullscreen .game>.player:not(.battle-player):has(.go-live-score) .player-metrics{display:grid;grid-template-columns:30px 70px;grid-template-rows:1fr 1fr;gap:0 6px;width:106px;min-width:106px;max-width:106px}
+.board-fullscreen .game>.player:not(.battle-player):has(.go-live-score) .player-clock{grid-column:2;grid-row:1;width:100%;height:16px;line-height:16px;align-self:end}
+.board-fullscreen .game>.player:not(.battle-player) .player-metrics .badge.go-live-score{display:block!important;grid-column:2;grid-row:2;align-self:start;margin:0;height:13px;line-height:11px}
+.board-fullscreen .game>.player:not(.battle-player):has(.go-live-score) .hint-bulb{grid-column:1;grid-row:1 / 3;width:30px}
