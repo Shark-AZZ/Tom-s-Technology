@@ -32,3 +32,7 @@
 .multi-board .board-start-overlay>.battle-start{position:static;translate:0px 0px!important;transform:none;white-space:normal;text-align:center;line-height:1.35;padding:12px 18px;min-width:0;max-width:100%}
 .multi-board .board-start-overlay>.battle-start.start-opposite{rotate:0deg!important;transform:rotate(180deg)}
 .board-start-overlay>.board-readiness{width:max-content;max-width:100%}
+
+/* Keep army faces on their own painted surface; avoid mobile SVG filter reraster. */
+.kind-army .multi-piece{filter:none}
+.multi-board.kind-go{background:transparent!important}.kind-go .multi-piece{width:94%;height:94%;filter:none}.kind-go .rank,.kind-go .file{font-size:6px;opacity:.65}.kind-go .board-lines{stroke-width:.13}.kind-go .hint-destination:after{inset:12%;border-radius:50%}

@@ -6,6 +6,19 @@ import {createGame} from '../shared/games/index.js';
 import {locate} from '../shared/games/common.js';
 import {renderBoard} from '../src/multi/board.js';
 import {renderApp} from '../src/render.js';
+import {createPlayerHintLayout} from '../src/player-hint-layout.js';
+
+test('mobile army font fitting does not rewrite unchanged faces during AI pickup or status updates',()=>{
+ const dom=new JSDOM('<div id="app"></div>'),win=dom.window,doc=win.document,root=doc.querySelector('#app');let measured=0,width=40;
+ win.HTMLCanvasElement.prototype.getContext=()=>({measureText:()=>{measured++;return {width:60};}});win.requestAnimationFrame=fn=>fn();
+ win.getComputedStyle=()=>({fontSize:'20px',font:'20px sans-serif',paddingLeft:'0',paddingRight:'0',letterSpacing:'0'});
+ const g=createGame({kind:'army',open:true});g.confirmSetup('w');g.confirmSetup('b');const view=g.view('w');renderApp(root,renderBoard(view));
+ for(const face of root.querySelectorAll('.token')){Object.defineProperty(face,'clientWidth',{get:()=>width});Object.defineProperty(face,'clientHeight',{get:()=>30});}
+ const fit=createPlayerHintLayout(doc,win);fit();const before=measured,observer=new win.MutationObserver(()=>{});observer.observe(root,{subtree:true,attributes:true});
+ for(let i=0;i<10;i++){renderApp(root,renderBoard(view,{active:i%2?'a12':null,moves:g.moves({verbose:true})}));fit();}
+ assert.equal(measured,before);assert.equal(observer.takeRecords().filter(r=>r.target.classList.contains('token')).length,0);
+ width=32;fit();assert.ok(measured>before);observer.disconnect();dom.window.close();
+});
 
 test('selected army cards keep their face and coordinate nodes while capture hints appear and disappear',()=>{
  const g=createGame({kind:'army',hidden:true}),v=g.view('w'),dom=new JSDOM('<div id="app"></div>'),root=dom.window.document.querySelector('#app');

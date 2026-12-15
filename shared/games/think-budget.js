@@ -1,6 +1,7 @@
 // Work budgets, not mandatory waits: proven wins and forced replies finish early.
 export function maximumBudget(view){
  const grid=view.grid||view.board?.().flat()||[],pieces=grid.filter(Boolean),history=Array.isArray(view.history)?view.history:Array.isArray(view.log)?view.log:typeof view.history==='function'?view.history({verbose:true}):[],plies=history.length;
+ if(view.kind==='go')return pieces.length<6?280:pieces.length<60?1400:2300;
  if(view.kind==='gomoku')return pieces.length<=1?180:pieces.length<=4?420:pieces.length<12?3400:5200;
  const tactical=history.slice(-3).some(m=>m.captured||m.clash),checked=view.check||view.isCheck?.();
  if(view.kind==='chess'&&!view.hidden)return checked?5200:tactical?4800:plies<5&&pieces.length>=30?420:plies<8?1100:pieces.length>12?3400:3000;

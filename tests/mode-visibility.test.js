@@ -23,7 +23,7 @@ test('practice keeps piece orientation while duel faces the current mover, inclu
  for(const mode of ['practice','duel'])for(const kind of kindList)for(const variant of [{hidden:false},{hidden:true},...(kind==='gomoku'?[]:[{kids:true}])]){
   const g=createGame({kind,...variant});if(g.phase==='setup'){g.confirmSetup('w');g.confirmSetup('b');}
   if(g.kids||(['army','jungle'].includes(kind)&&g.hidden))for(let i=0;i<2;i++)g.move(g.moves({verbose:true}).find(m=>m.kind==='flip'));
-  if(kind==='gomoku'){g.move({kind:'place',to:'h8'});g.move({kind:'place',to:'j8'});}
+  if(['gomoku','go'].includes(kind)){g.move({kind:'place',to:'h8'});g.move({kind:'place',to:'j8'});}
   for(const side of ['w','b'])for(const bottom of ['w','b'])for(const rev of [false,true]){
    const v={...g.view(side),side},doc=new JSDOM(renderBoard(v,{dual:mode==='duel',faceTurn:mode==='duel',bottomColor:bottom,rev})).window.document;
    const pieces=[...doc.querySelectorAll('.multi-piece')].filter(n=>n.textContent||n.children.length);

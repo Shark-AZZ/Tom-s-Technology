@@ -3,6 +3,7 @@ import {sampleReplies,moveId} from './reply-choice.js';
 import {adaptiveSearch} from './adaptive.js';
 import {progressLines} from './progress.js';
 import {maximumBudget} from './think-budget.js';
+import {searchGo} from './go-search.js';
 import {searchGomoku} from './gomoku-search.js';
 import {createGame} from './index.js';
 import {other,clone,locate} from './common.js';
@@ -31,7 +32,7 @@ export function pickGameCandidate(ranked,difficulty,rng=Math.random,override){
  return pool[1+Math.min(pool.length-2,Math.floor(rng()*(pool.length-1)))];
 }
 const bags={chess:{p:8,n:2,b:2,r:2,q:1,k:1},xiangqi:{p:5,n:2,b:2,a:2,r:2,c:2,k:1},army,jungle:{e:1,l:1,t:1,p:1,w:1,d:1,c:1,r:1}};function army(){return inventory;}
-export function belief(view){const g=createGame({kind:view.kind,hidden:view.hidden,kids:view.kids,open:view.open});g.grid=clone(view.grid);g.side=view.side;g.phase=view.phase;g.assigned=view.assigned;g.setupReady=view.setupReady;g.log=clone(view.history||[]);g.frames=[];g.quiet=0;const base=typeof bags[view.kind]==='function'?bags[view.kind]():bags[view.kind];if(base){const pools={w:{...base},b:{...base}};for(const p of g.grid)if(p&&p.type!=='?')pools[p.color][p.type]--;for(const m of view.history||[])if(m.captured&&m.capturedColor)pools[m.capturedColor][m.captured]--;for(const p of g.grid)if(p?.type==='?'){const choices=Object.entries(pools).flatMap(([color,counts])=>(p.color&&p.color!==color?[]:Object.entries(counts).flatMap(([type,n])=>Array.from({length:Math.max(0,n)},()=>({color,type})))));const pick=choices[Math.floor(Math.random()*choices.length)]||{color:p.color||'b',type:view.kind==='army'?'l':view.kind==='jungle'?'r':'p'};Object.assign(p,pick);pools[p.color][p.type]--;if(view.kind==='army'&&!view.hidden)p.revealed=true;}}return g;}
+export function belief(view){const g=createGame({kind:view.kind,hidden:view.hidden,kids:view.kids,open:view.open});g.grid=clone(view.grid);if(view.go)g.go=clone(view.go);g.side=view.side;g.phase=view.phase;g.assigned=view.assigned;g.setupReady=view.setupReady;g.log=clone(view.history||[]);g.frames=[];g.quiet=0;const base=typeof bags[view.kind]==='function'?bags[view.kind]():bags[view.kind];if(base){const pools={w:{...base},b:{...base}};for(const p of g.grid)if(p&&p.type!=='?')pools[p.color][p.type]--;for(const m of view.history||[])if(m.captured&&m.capturedColor)pools[m.capturedColor][m.captured]--;for(const p of g.grid)if(p?.type==='?'){const choices=Object.entries(pools).flatMap(([color,counts])=>(p.color&&p.color!==color?[]:Object.entries(counts).flatMap(([type,n])=>Array.from({length:Math.max(0,n)},()=>({color,type})))));const pick=choices[Math.floor(Math.random()*choices.length)]||{color:p.color||'b',type:view.kind==='army'?'l':view.kind==='jungle'?'r':'p'};Object.assign(p,pick);pools[p.color][p.type]--;if(view.kind==='army'&&!view.hidden)p.revealed=true;}}return g;}
 const win=10000000;
 const boardKey=g=>searchPositionKeys(g).repetition;
 function pastPositions(g){
@@ -86,6 +87,7 @@ export function searchPosition(g,difficulty='maximum',{budget,depth,rng:optionsR
   if(adaptive.style?.attack>.65)cfg.qDepth++;
   if(adaptive.style?.defense>.65)cfg.beam+=2;
  }
+ if(g.kind==='go')return searchGo(g,difficulty,{budget:budget??(difficulty==='maximum'?undefined:cfg.ms),depth,onProgress,adaptive,rng:optionsRng});
  if(g.kind==='gomoku'){
   const maximum=difficulty==='maximum',skill=adaptive?.strength??.25;
   // Dark stones only contribute once the mover can see them. Future lines are
@@ -177,4 +179,4 @@ export async function analyzeGame(view,difficulty='maximum',options={}){if(diffi
  const best=ranked[0],window=difficulty==='hard'?22:85;
  const chosen=difficulty==='maximum'||Math.abs(robust(best))>9999000?best:sampleReplies(ranked.slice(0,6),{score:robust,id:r=>moveId(r.move),window,recent:options.adaptive?.recent,rng:options.rng});
  result={...result,move:chosen.move,score:robust(chosen),reference:robust(best),selectedScore:robust(chosen)};
- }result.nodes=samples.reduce((n,r)=>n+r.nodes,0);}const p=view.grid[locate(g,result.move.from)],name=result.move.kind==='flip'?'翻开棋子':result.move.kind==='place'?'棋子':pieceName(view.kind,p?.type,view.side),route=result.move.from?result.move.from+' → '+result.move.to:result.move.to;const reason=result.move.kind==='flip'?'获取可见信息，避免无依据进攻。':g.kind==='gomoku'?'兼顾连线进攻与阻挡对方威胁。':'检查对方反击，争取子力与位置优势。';return {...result,text:`建议 ${name}（${route}）。${reason}`,commentary:[`我方：${hasSecret?'根据可见棋子评估风险':'兼顾进攻与反击安全'}。`,`对方意图：${g.isCheck()?'必须先解将':'可能争夺要点或反吃'}。`,`本步：${name}（${route}），${reason}`],...(latestProgress&&same(latestProgress.move,result.move)?{commentary:progressLines(view,latestProgress)}:{}),source:'内置 AI',uncertain:hasSecret||view.kind==='gomoku'&&view.hidden};}
+ }result.nodes=samples.reduce((n,r)=>n+r.nodes,0);}const p=view.grid[locate(g,result.move.from)],name=result.move.kind==='pass'?'停一手':result.move.kind==='flip'?'翻开棋子':result.move.kind==='place'?'棋子':pieceName(view.kind,p?.type,view.side),route=result.move.kind==='pass'?'双方停一手后数子':result.move.from?result.move.from+' → '+result.move.to:result.move.to;const reason=g.kind==='go'?'检查气与断点，兼顾提子、连接和围空。':result.move.kind==='flip'?'获取可见信息，避免无依据进攻。':g.kind==='gomoku'?'兼顾连线进攻与阻挡对方威胁。':'检查对方反击，争取子力与位置优势。';return {...result,text:`建议 ${name}（${route}）。${reason}`,commentary:[`我方：${hasSecret?'根据可见棋子评估风险':'兼顾进攻与反击安全'}。`,`对方意图：${g.isCheck()?'必须先解将':'可能争夺要点或反吃'}。`,`本步：${name}（${route}），${reason}`],...(latestProgress&&same(latestProgress.move,result.move)?{commentary:progressLines(view,latestProgress)}:{}),source:'内置 AI',uncertain:hasSecret||view.kind==='gomoku'&&view.hidden};}

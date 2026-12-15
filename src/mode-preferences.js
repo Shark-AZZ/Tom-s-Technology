@@ -9,7 +9,7 @@ export function createModePreferences(storage){
  data.flags=Object.fromEntries(Object.entries(data.flags||{}).filter(([name,value])=>['assist','arrows','beginner','pkReveal','sound'].includes(name)&&typeof value==='boolean'));
  const save=()=>storage.setItem(key,JSON.stringify(data));
  function resolve(mode,kind){
-  if(data.family==='kids'&&kind==='gomoku')return settingsForMode({kind},mode,{defaults:true});
+  if(kind==='go'||data.family==='kids'&&kind==='gomoku')return settingsForMode({kind},mode,{defaults:true});
   if(data.family)return settingsForMode({kind,hidden:data.family!=='plain',kids:data.family==='kids'},mode);
   const old=legacy[mode+':'+kind];try{return settingsForMode(old||{kind},mode,{defaults:!old});}catch{return settingsForMode({kind},mode,{defaults:true});}
  }

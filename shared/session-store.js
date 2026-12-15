@@ -26,16 +26,17 @@ export function compactGame(game){
  const current=game.raw(),pieces=[null],known=new Map([['null',0]]);let previous=[];
  const encode=frame=>{
   const {grid,log,...data}=frame,changes=[];
+  if(data.kind==='go'&&data.go?.seen){data.go={...data.go,seenCount:data.go.seen.length};delete data.go.seen;}
   const refs=grid.map((piece,index)=>{const key=JSON.stringify(piece);let ref=known.get(key);if(ref===undefined){ref=pieces.length;known.set(key,ref);pieces.push(piece);}if(previous[index]!==ref)changes.push([index,ref]);return ref;});previous=refs;
   return {data,ply:log.length,changes};
  };
  const initial=encode(game.initial),frames=game.frames.map(encode),last=encode(current);
- return {format:'grid-delta-v1',pieces,log:current.log,initial,frames,current:last};
+ return {format:'grid-delta-v1',pieces,log:current.log,initial,frames,current:last,...(current.kind==='go'?{goPositions:current.go.seen}:{})};
 }
 export function restoreGame(saved){
  if(saved?.format!=='grid-delta-v1')return saved;
  let refs=[];
- const decode=frame=>{for(const [index,ref] of frame.changes)refs[index]=ref;return {...frame.data,grid:refs.map(ref=>saved.pieces[ref]?{...saved.pieces[ref]}:null),log:saved.log.slice(0,frame.ply).map(move=>({...move}))};};
+ const decode=frame=>{for(const [index,ref] of frame.changes)refs[index]=ref;const data={...frame.data};if(data.kind==='go'&&saved.goPositions){const {seenCount,...go}=data.go;data.go={...go,seen:saved.goPositions.slice(0,seenCount)};}return {...data,grid:refs.map(ref=>saved.pieces[ref]?{...saved.pieces[ref]}:null),log:saved.log.slice(0,frame.ply).map(move=>({...move}))};};
  const initial=decode(saved.initial),frames=saved.frames.map(decode),current=decode(saved.current);
  return {initial,frames,current};
 }

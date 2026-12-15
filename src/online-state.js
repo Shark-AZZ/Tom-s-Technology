@@ -29,7 +29,9 @@ function updated(s,patch,at){return {...s,...patch,serverNow:serverAt(s,at),_rec
 function withView(s,view,patch,at){const history=view.history||s.history,views=s.views?s.views.slice(0,history.length+1):null;if(views)views[history.length]=view;return updated(s,{...patch,view,history,views},at);}
 export function projectMove(s,action,color,at=Date.now()){
  let v=structuredClone(s.view);const h=s.history,clock=clockAt(s,at),prepared=preparedMove(s,action,color);let entry,result=null;
- if(prepared){v=prepared.view;entry=v.history.at(-1);result=prepared.result;}else if(v.kind==='chess'&&!v.hidden){
+ if(prepared){v=prepared.view;entry=v.history.at(-1);result=prepared.result;}else if(v.kind==='go'){
+  const game=createGame({kind:'go'});Object.assign(game,{grid:v.grid,go:v.go,side:color,log:[],phase:'play'});const meta=game.engine.apply(game,action);v.grid=game.grid;v.go=game.go;result=game.engine.result(game);entry={...action,color,piece:meta.moving?.type,captured:meta.taken?.type,san:action.kind==='pass'?'停一手':'落子（'+action.to+'）'};
+ }else if(v.kind==='chess'&&!v.hidden){
   const c=new Chess(s.fen),m=c.move(action);entry={...m};v.grid=c.board().flat().map(p=>p?{color:p.color,type:p.type,revealed:true}:null);v.check=c.isCheck();
   if(c.isCheckmate())result={winner:color,reason:'将死'};else if(c.isStalemate()||c.isInsufficientMaterial())result={winner:null,reason:c.isStalemate()?'逼和':'子力不足'};
  }else{
